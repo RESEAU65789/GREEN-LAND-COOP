@@ -1,0 +1,395 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Check, Copy, Mail, Phone, Send } from 'lucide-react';
+import { CONTACT_INFO, PRODUCT_RANGES } from '../data/greenlandContent';
+
+interface ContactSectionProps {
+  preselectedTopic: string;
+}
+
+interface FormState {
+  fullName: string;
+  organization: string;
+  email: string;
+  topic: string;
+  message: string;
+}
+
+interface FormErrors {
+  fullName?: string;
+  email?: string;
+  message?: string;
+}
+
+export function ContactSection({ preselectedTopic }: ContactSectionProps) {
+  const [form, setForm] = useState<FormState>({
+    fullName: '',
+    organization: '',
+    email: '',
+    topic: preselectedTopic || 'Informations générales sur Greenland',
+    message: '',
+  });
+
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [submittedData, setSubmittedData] = useState<FormState | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  useEffect(() => {
+    if (preselectedTopic) {
+      setForm((prev) => ({
+        ...prev,
+        topic: preselectedTopic,
+      }));
+      setSubmittedData(null);
+    }
+  }, [preselectedTopic]);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTACT_INFO.email);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2500);
+    } catch {
+      setCopiedEmail(false);
+    }
+  };
+
+  const validate = (): FormErrors => {
+    const nextErrors: FormErrors = {};
+    if (!form.fullName.trim() || form.fullName.trim().length < 2) {
+      nextErrors.fullName = 'Veuillez indiquer votre nom complet.';
+    }
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!form.email.trim() || !emailPattern.test(form.email.trim())) {
+      nextErrors.email = 'Veuillez saisir une adresse e-mail valide.';
+    }
+    if (!form.message.trim() || form.message.trim().length < 10) {
+      nextErrors.message = 'Veuillez préciser votre demande (au moins 10 caractères).';
+    }
+    return nextErrors;
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const validationErrors = validate();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+    setErrors({});
+    setSubmittedData({ ...form });
+  };
+
+  const buildMailtoHref = (data: FormState) => {
+    const subject = encodeURIComponent(`[GREENLAND] ${data.topic} — ${data.fullName}`);
+    const bodyLines = [
+      `Nom : ${data.fullName}`,
+      data.organization ? `Entreprise / Organisation : ${data.organization}` : '',
+      `E-mail de réponse : ${data.email}`,
+      `Objet : ${data.topic}`,
+      '',
+      'Message :',
+      data.message,
+    ].filter(Boolean);
+    return `mailto:${CONTACT_INFO.email}?subject=${subject}&body=${encodeURIComponent(
+      bodyLines.join('\n')
+    )}`;
+  };
+
+  return (
+    <section id="contact" className="border-t border-[#0E2F23]/10 bg-[#F6F7F3] py-20 sm:py-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold tracking-wider text-[#1E5E42] uppercase">
+            Contact & Informations
+          </p>
+          <h2
+            className="mt-3 font-display text-balance font-semibold tracking-tight text-[#0E2F23]"
+            style={{ fontSize: 'clamp(1.85rem, 3vw, 2.75rem)', lineHeight: 1.15 }}
+          >
+            Échangez avec l’équipe Greenland
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-[#2C473A]">
+            Pour toute demande de renseignements sur nos activités, nos futures gammes ou une
+            perspective de partenariat, contactez-nous directement par e-mail ou via le formulaire
+            ci-dessous.
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-stretch">
+          {/* Left column: Coordinates & Direct Email CTA */}
+          <div className="flex flex-col justify-between rounded-xl bg-[#0E2F23] p-8 text-white sm:p-10 lg:col-span-5">
+            <div>
+              <h3 className="font-display text-2xl font-semibold text-white">
+                Coordonnées de l’entreprise
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-white/75">
+                Greenland structure actuellement ses canaux d’accueil et de distribution. Notre
+                adresse e-mail reste votre point de contact privilégié.
+              </p>
+
+              <div className="mt-8 divide-y divide-white/15 border-y border-white/15">
+                {/* Email */}
+                <div className="py-5">
+                  <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#86CFA0] uppercase">
+                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Adresse e-mail</span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                    <a
+                      href={`mailto:${CONTACT_INFO.email}`}
+                      className="text-lg font-semibold text-white underline decoration-[#C9A45C]/60 underline-offset-4 transition-colors hover:text-[#D6EBD9]"
+                    >
+                      {CONTACT_INFO.email}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-white/20 px-3 py-1 text-xs font-medium text-[#D6EBD9] transition-colors hover:border-white/50 hover:bg-white/10"
+                    >
+                      {copiedEmail ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#86CFA0]" aria-hidden="true" />
+                          <span>Copié</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Copier</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Phone */}
+                <div className="py-5">
+                  <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#86CFA0] uppercase">
+                    <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Numéro de téléphone</span>
+                  </div>
+                  <p className="mt-2 text-base font-medium text-white/85">
+                    {CONTACT_INFO.phoneLabel}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 pt-2">
+              <a
+                href={`mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(
+                  'Demande d’informations — GREENLAND'
+                )}`}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#D6EBD9] px-5 py-3 text-sm font-semibold text-[#081C14] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                <span>Contacter par e-mail</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Right column: Inquiry Form */}
+          <div className="rounded-xl border border-[#0E2F23]/12 bg-white p-8 sm:p-10 lg:col-span-7">
+            <h3 className="font-display text-2xl font-semibold text-[#0E2F23]">
+              Formulaire de demande d’informations
+            </h3>
+            <p className="mt-2 text-sm text-[#3D594B]">
+              Renseignez vos coordonnées et l’objet de votre demande. Les champs marqués d’un
+              astérisque (*) sont requis.
+            </p>
+
+            {submittedData ? (
+              <div
+                role="status"
+                className="mt-8 rounded-xl border border-[#1E5E42]/25 bg-[#EDF2EC] p-6 sm:p-8"
+              >
+                <div className="flex items-center gap-2.5 text-sm font-semibold text-[#0E2F23]">
+                  <Check className="h-5 w-5 text-[#1E5E42]" aria-hidden="true" />
+                  <span>Votre demande a bien été préparée</span>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-[#2C473A]">
+                  Merci, <span className="font-semibold text-[#0E2F23]">{submittedData.fullName}</span>.
+                  Votre message concernant « {submittedData.topic} » est prêt à être transmis à{' '}
+                  <span className="font-semibold text-[#0E2F23]">{CONTACT_INFO.email}</span>.
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <a
+                    href={buildMailtoHref(submittedData)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0E2F23] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E5E42]"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <span>Envoyer via votre messagerie</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmittedData(null);
+                      setForm({
+                        fullName: '',
+                        organization: '',
+                        email: '',
+                        topic: 'Informations générales sur Greenland',
+                        message: '',
+                      });
+                    }}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-[#0E2F23]/20 bg-white px-4 py-2.5 text-sm font-medium text-[#0E2F23] transition-colors hover:bg-[#F6F7F3]"
+                  >
+                    Nouvelle demande
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-5">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="contact-fullname"
+                      className="block text-sm font-medium text-[#0E2F23]"
+                    >
+                      Nom complet *
+                    </label>
+                    <input
+                      id="contact-fullname"
+                      type="text"
+                      required
+                      value={form.fullName}
+                      onChange={(e) => {
+                        setForm({ ...form, fullName: e.target.value });
+                        if (errors.fullName) setErrors({ ...errors, fullName: undefined });
+                      }}
+                      placeholder="Votre nom et prénom"
+                      className={`mt-1.5 block min-h-11 w-full rounded-lg border bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                        errors.fullName
+                          ? 'border-red-600 focus:outline-red-600'
+                          : 'border-[#0E2F23]/15 focus:border-[#1E5E42] focus:outline-[#1E5E42]'
+                      }`}
+                    />
+                    {errors.fullName && (
+                      <p className="mt-1.5 text-xs font-medium text-red-700">{errors.fullName}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-org"
+                      className="block text-sm font-medium text-[#0E2F23]"
+                    >
+                      Entreprise / Organisation
+                    </label>
+                    <input
+                      id="contact-org"
+                      type="text"
+                      value={form.organization}
+                      onChange={(e) => setForm({ ...form, organization: e.target.value })}
+                      placeholder="Facultatif"
+                      className="mt-1.5 block min-h-11 w-full rounded-lg border border-[#0E2F23]/15 bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] placeholder:text-[#5B7568] focus:border-[#1E5E42] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#1E5E42]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-sm font-medium text-[#0E2F23]"
+                    >
+                      Adresse e-mail *
+                    </label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      required
+                      value={form.email}
+                      onChange={(e) => {
+                        setForm({ ...form, email: e.target.value });
+                        if (errors.email) setErrors({ ...errors, email: undefined });
+                      }}
+                      placeholder="nom@exemple.com"
+                      className={`mt-1.5 block min-h-11 w-full rounded-lg border bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                        errors.email
+                          ? 'border-red-600 focus:outline-red-600'
+                          : 'border-[#0E2F23]/15 focus:border-[#1E5E42] focus:outline-[#1E5E42]'
+                      }`}
+                    />
+                    {errors.email && (
+                      <p className="mt-1.5 text-xs font-medium text-red-700">{errors.email}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-topic"
+                      className="block text-sm font-medium text-[#0E2F23]"
+                    >
+                      Objet de la demande
+                    </label>
+                    <select
+                      id="contact-topic"
+                      value={form.topic}
+                      onChange={(e) => setForm({ ...form, topic: e.target.value })}
+                      className="mt-1.5 block min-h-11 w-full rounded-lg border border-[#0E2F23]/15 bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] focus:border-[#1E5E42] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#1E5E42]"
+                    >
+                      <option value="Informations générales sur Greenland">
+                        Informations générales sur Greenland
+                      </option>
+                      {PRODUCT_RANGES.map((product) => (
+                        <option key={product.id} value={product.title}>
+                          {product.title}
+                        </option>
+                      ))}
+                      <option value="Partenariat commercial ou industriel">
+                        Partenariat commercial ou industriel
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block text-sm font-medium text-[#0E2F23]"
+                  >
+                    Votre message *
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    rows={4}
+                    required
+                    value={form.message}
+                    onChange={(e) => {
+                      setForm({ ...form, message: e.target.value });
+                      if (errors.message) setErrors({ ...errors, message: undefined });
+                    }}
+                    placeholder="Décrivez votre besoin, votre question ou votre projet de collaboration..."
+                    className={`mt-1.5 block w-full rounded-lg border bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                      errors.message
+                        ? 'border-red-600 focus:outline-red-600'
+                        : 'border-[#0E2F23]/15 focus:border-[#1E5E42] focus:outline-[#1E5E42]'
+                    }`}
+                  />
+                  {errors.message && (
+                    <p className="mt-1.5 text-xs font-medium text-red-700">{errors.message}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                  <p className="text-xs text-[#4B6659]">
+                    Destinataire direct : {CONTACT_INFO.email}
+                  </p>
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#0E2F23] px-6 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#1E5E42] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E2F23]"
+                  >
+                    <span>Envoyer la demande</span>
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

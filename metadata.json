@@ -1,0 +1,6 @@
+{
+  "name": "GREENLAND",
+  "description": "GREENLAND — Entreprise agroalimentaire spécialisée dans la commercialisation, la valorisation et la transformation industrielle des produits agricoles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
