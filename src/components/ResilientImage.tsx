@@ -13,7 +13,7 @@ export function ResilientImage({
   src,
   alt,
   className = '',
-  fallbackTitle = 'GREENLAND',
+  fallbackTitle = 'GREEN HAND COOP CA',
   priority = false,
 }: ResilientImageProps) {
   const [hasError, setHasError] = useState(false);

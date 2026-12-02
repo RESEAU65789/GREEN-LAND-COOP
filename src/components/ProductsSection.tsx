@@ -38,8 +38,8 @@ export function ProductsSection({ onSelectProductForInquiry }: ProductsSectionPr
               Des gammes pensées pour l’exigence culinaire et industrielle
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#2C473A]">
-              Découvrez les principales familles de produits portées par Greenland, ainsi que nos
-              espaces dédiés aux développements futurs.
+              Découvrez les principales familles de produits portées par Green Hand COOP CA, ainsi
+              que nos espaces dédiés aux développements futurs.
             </p>
           </div>
 
@@ -201,7 +201,7 @@ export function ProductsSection({ onSelectProductForInquiry }: ProductsSectionPr
         {/* Honest editorial notice on illustrative visuals */}
         <p className="mt-8 text-xs leading-relaxed text-[#4B6659]">
           Note : Les visuels présentés dans cette rubrique sont des photographies illustratives
-          destinées à présenter les futures gammes de Greenland en cours de déploiement.
+          destinées à présenter les futures gammes de Green Hand COOP CA en cours de déploiement.
         </p>
       </div>
 

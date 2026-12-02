@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { ABOUT_IMAGE } from '../data/greenlandContent';
+import { ABOUT_IMAGE, BRAND_SHORT_NAME } from '../data/greenlandContent';
 import { ResilientImage } from './ResilientImage';
 
 export function AboutSection() {
@@ -17,24 +17,24 @@ export function AboutSection() {
           >
             <div>
               <p className="text-xs font-semibold tracking-wider text-[#1E5E42] uppercase">
-                À propos de Greenland
+                À propos de {BRAND_SHORT_NAME}
               </p>
               <h2
                 className="mt-3 font-display text-balance font-semibold tracking-tight text-[#0E2F23]"
                 style={{ fontSize: 'clamp(1.85rem, 3vw, 2.75rem)', lineHeight: 1.15 }}
               >
-                Une vision agro-industrielle structurée autour de la valorisation durable
+                Une vision agro-industrielle ancrée dans nos terroirs et tournée vers la qualité
               </h2>
               <p className="mt-6 text-base leading-relaxed text-[#2C473A]">
-                Greenland est née d’une conviction claire : les richesses agricoles méritent une
-                transformation exigeante, moderne et rigoureuse afin de devenir des produits
-                alimentaires fiables, accessibles et porteurs de valeur.
+                {BRAND_SHORT_NAME} est née d’une conviction claire : les richesses agricoles de
+                nos terres méritent une transformation exigeante, moderne et rigoureuse afin de
+                devenir des produits alimentaires fiables, accessibles et porteurs de valeur.
               </p>
               <p className="mt-4 text-base leading-relaxed text-[#2C473A]">
-                Conçue dès l’origine comme une entreprise multi-activités, Greenland ne se limite
-                pas à un seul produit. Notre démarche associe la transformation agricole,
-                l’élaboration d’épices et de préparations alimentaires, ainsi que le développement
-                progressif de nouvelles filières industrielles.
+                Conçue dès l’origine comme une coopérative et entreprise multi-activités,{' '}
+                {BRAND_SHORT_NAME} ne se limite pas à un seul produit. Notre démarche associe la
+                transformation agricole, l’élaboration d’épices et de préparations alimentaires,
+                ainsi que le développement progressif de nouvelles filières industrielles.
               </p>
             </div>
 
@@ -48,7 +48,7 @@ export function AboutSection() {
                   Ancrage agricole
                 </h3>
                 <p className="text-sm leading-relaxed text-[#3D594B] sm:col-span-6">
-                  Valoriser la matière première issue de la terre en réduisant le gaspillage et en
+                  Valoriser les récoltes issues de nos terres en réduisant les pertes et en
                   élevant les standards de préparation.
                 </p>
               </div>
@@ -81,7 +81,7 @@ export function AboutSection() {
             </div>
           </motion.div>
 
-          {/* Right stretched media column */}
+          {/* Right stretched media column without overlaid logo sticker box */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -92,7 +92,7 @@ export function AboutSection() {
             <div className="relative h-full min-h-[340px] overflow-hidden rounded-xl border border-[#0E2F23]/10 bg-[#EDF2EC]">
               <ResilientImage
                 src={ABOUT_IMAGE}
-                alt="Atelier moderne de tri botanique et de transformation agroalimentaire"
+                alt="Équipe de spécialistes africains en atelier de tri et de transformation agroalimentaire"
                 className="h-full w-full object-cover lg:h-full"
                 fallbackTitle="Savoir-faire agro-industriel"
               />
@@ -100,7 +100,7 @@ export function AboutSection() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#081C14]/75 to-transparent"
               />
-              <div className="absolute inset-x-6 bottom-5 flex items-center justify-between text-xs text-white/90">
+              <div className="absolute inset-x-6 bottom-5 flex items-center justify-between text-xs text-white/95">
                 <span>Transformation & assemblage maîtrisés</span>
                 <span className="text-[#D6EBD9]">Image illustrative</span>
               </div>

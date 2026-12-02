@@ -38,13 +38,16 @@ export interface DevelopmentAxis {
   focusPoints: string[];
 }
 
-export const HERO_IMAGE = '/src/assets/images/hero_greenland_agro_1795869541957.jpg';
-export const ABOUT_IMAGE = '/src/assets/images/about_agro_transformation_1795869543011.jpg';
+export const BRAND_NAME = 'GREEN HAND COOP CA';
+export const BRAND_SHORT_NAME = 'Green Hand COOP CA';
+export const BRAND_LOGO = '/assets/aistudio/Logo__cologique_Green_Hand_Coop_CA_453e3508.png';
+
+export const HERO_IMAGE = '/src/assets/images/hero_africa_agro_1796230372519.jpg';
+export const ABOUT_IMAGE = '/src/assets/images/about_africa_coop_1796230371242.jpg';
 
 export const CONTACT_INFO = {
   email: 'guiland@gmail.com',
   phoneLabel: 'À renseigner ultérieurement',
-  addressLabel: 'En cours de structuration',
 };
 
 export const ACTIVITY_PILLARS: ActivityPillar[] = [
@@ -53,10 +56,10 @@ export const ACTIVITY_PILLARS: ActivityPillar[] = [
     category: 'Transformation & Valorisation Agricole',
     title: 'Transformation et valorisation du manioc',
     description:
-      'Greenland développe des procédés structurés pour transformer le manioc brut en produits alimentaires stables, hygiéniques et directement exploitables par les ménages comme par les professionnels.',
+      'Green Hand COOP CA développe des procédés structurés pour transformer le manioc brut en produits alimentaires stables, hygiéniques et directement exploitables par les ménages comme par les professionnels.',
     highlights: [
-      'Sélection rigoureuse des racines agricoles',
-      'Valorisation complète de la matière première',
+      'Sélection rigoureuse des racines issues de nos terroirs',
+      'Valorisation complète de la matière première agricole',
       'Conditionnement pensé pour la conservation',
     ],
     featured: true,
@@ -78,7 +81,7 @@ export const ACTIVITY_PILLARS: ActivityPillar[] = [
     category: 'Autres Produits & Activités',
     title: 'Et bien d’autres produits à découvrir',
     description:
-      'Pensée comme une structure agro-industrielle évolutive, Greenland prépare l’intégration progressive de nouvelles filières de transformation agricole et de gammes alimentaires complémentaires.',
+      'Pensée comme une coopérative et entreprise agro-industrielle évolutive, Green Hand COOP CA prépare l’intégration progressive de nouvelles filières de transformation agricole et de gammes alimentaires complémentaires.',
     highlights: [
       'Nouvelles gammes de produits en étude',
       'Nouvelles transformations agricoles',
@@ -102,15 +105,16 @@ export const PRODUCT_RANGES: ProductRange[] = [
     title: 'Manioc et produits dérivés',
     subtitle: 'Valorisation agro-industrielle de la filière manioc',
     description:
-      'Une gamme dédiée à la transformation du manioc en produits dérivés propres, homogènes et adaptés aux attentes des consommateurs et des acteurs agroalimentaires.',
+      'Une gamme dédiée à la transformation du manioc en produits dérivés propres, homogènes et adaptés aux habitudes culinaires locales comme aux attentes des professionnels.',
     details: [
-      'Transformation structurée à partir de matières premières agricoles sélectionnées',
+      'Transformation structurée à partir de tubercules agricoles sélectionnés',
       'Démarche axée sur la propreté, la finesse et la régularité des lots',
-      'Adaptation progressive aux besoins domestiques et professionnels',
+      'Adaptation progressive aux besoins des foyers et de la restauration',
     ],
     usageContext: 'Filière agricole · Transformation & valorisation',
-    image: '/src/assets/images/product_manioc_1795869543360.jpg',
-    imageAlt: 'Racines de manioc frais accompagnées de farine de manioc et perles transformées',
+    image: '/src/assets/images/product_manioc_africa_1796230372517.jpg',
+    imageAlt:
+      'Tubercules de manioc frais accompagnés de farine et préparations de manioc dans des paniers tressés',
     isIllustrative: true,
   },
   {
@@ -120,15 +124,16 @@ export const PRODUCT_RANGES: ProductRange[] = [
     title: 'Épices pour poulets',
     subtitle: 'Mélanges aromatiques équilibrés pour volailles',
     description:
-      'Des préparations d’épices et d’assaisonnements spécifiquement formulées pour révéler les saveurs des volailles grillées, rôties ou mijotées.',
+      'Des préparations d’épices et d’assaisonnements spécifiquement formulées pour révéler les saveurs des poulets braisés, rôtis ou mijotés.',
     details: [
       'Association harmonieuse d’épices sèches et d’aromates sélectionnés',
       'Profil aromatique conçu pour une application simple en cuisine',
       'Formulation pensée pour la constance gustative',
     ],
     usageContext: 'Assaisonnement culinaire · Volailles',
-    image: '/src/assets/images/product_epices_poulet_1795869543584.jpg',
-    imageAlt: 'Mélange doré d’épices et d’herbes aromatiques pour poulets dans des bols en grès',
+    image: '/src/assets/images/product_poulet_africa_1796230372367.jpg',
+    imageAlt:
+      'Assortiment d’épices africaines et d’herbes aromatiques pour poulets avec mortier en bois',
     isIllustrative: true,
   },
   {
@@ -136,17 +141,18 @@ export const PRODUCT_RANGES: ProductRange[] = [
     category: 'epices',
     categoryLabel: 'Épices & Assaisonnements',
     title: 'Épices pour poissons',
-    subtitle: 'Préparations fines adaptées aux produits de la mer',
+    subtitle: 'Préparations fines adaptées aux poissons grillés et en sauce',
     description:
       'Des assemblages d’épices et d’herbes étudiés pour accompagner la cuisson du poisson tout en préservant la délicatesse de sa chair.',
     details: [
       'Notes herbacées et épicées dosées avec précision',
-      'Convient aux cuissons au grill, au four ou en sauce',
+      'Convient aux poissons braisés, au four ou en sauce',
       'Sélection d’ingrédients aromatiques de qualité alimentaire',
     ],
     usageContext: 'Assaisonnement culinaire · Poissons',
-    image: '/src/assets/images/product_epices_poisson_1795869544211.jpg',
-    imageAlt: 'Préparation d’épices vertes, graines aromatiques et agrumes séchés pour poissons',
+    image: '/src/assets/images/product_poisson_africa_1796230373498.jpg',
+    imageAlt:
+      'Préparation d’épices vertes, graines aromatiques et herbes fraîches pour poissons dans des bols en céramique',
     isIllustrative: true,
   },
   {
@@ -156,15 +162,16 @@ export const PRODUCT_RANGES: ProductRange[] = [
     title: 'Autres préparations et produits',
     subtitle: 'Assortiments culinaires et compositions alimentaires',
     description:
-      'Une famille ouverte de mélanges d’épices, d’aides culinaires et de préparations alimentaires destinées à enrichir l’offre quotidienne.',
+      'Une famille ouverte de mélanges d’épices, d’aides culinaires et de préparations alimentaires destinées à enrichir la cuisine du quotidien.',
     details: [
-      'Mélanges polyvalents pour la cuisine de tous les jours',
+      'Mélanges polyvalents pour les recettes traditionnelles et modernes',
       'Exploration de combinaisons aromatiques complémentaires',
-      'Développement progressif selon la demande du marché',
+      'Développement progressif selon les attentes du marché',
     ],
     usageContext: 'Épices & Préparations alimentaires',
-    image: '/src/assets/images/product_autres_preparations_1795869545101.jpg',
-    imageAlt: 'Assortiment de mélanges d’épices naturelles et préparations culinaires en bocaux',
+    image: '/src/assets/images/product_autres_africa_1796230372565.jpg',
+    imageAlt:
+      'Assortiment de mélanges d’épices naturelles et préparations alimentaires en bocaux et bols en terre cuite',
     isIllustrative: true,
   },
   {
@@ -174,7 +181,7 @@ export const PRODUCT_RANGES: ProductRange[] = [
     title: 'Et bien d’autres produits à découvrir',
     subtitle: 'Nouvelles gammes et transformations industrielles en préparation',
     description:
-      'Greenland se construit avec une vision large du secteur agroalimentaire. Cette catégorie accueillera nos futures gammes issues de nouvelles transformations agricoles et d’activités industrielles en cours d’élaboration.',
+      'Green Hand COOP CA se construit avec une vision large du secteur agroalimentaire. Cette catégorie accueillera nos futures gammes issues de nouvelles transformations agricoles et d’activités industrielles en cours d’élaboration.',
     details: [
       'Nouvelles filières de transformation et valorisation agricole',
       'Élargissement progressif du portefeuille de préparations alimentaires',
@@ -191,7 +198,7 @@ export const QUALITY_COMMITMENTS: QualityCommitment[] = [
     number: '01',
     title: 'Sélection rigoureuse à la source',
     description:
-      'La qualité finale d’un produit transformé commence au champ. Greenland privilégie des matières premières agricoles choisies pour leur fraîcheur, leur maturité et leur intégrité.',
+      'La qualité finale d’un produit transformé commence au champ. Green Hand COOP CA privilégie des matières premières agricoles choisies pour leur fraîcheur, leur maturité et leur intégrité.',
   },
   {
     number: '02',
@@ -223,7 +230,7 @@ export const DEVELOPMENT_AXES: DevelopmentAxis[] = [
     focusPoints: [
       'Valorisation des cultures locales à fort potentiel',
       'Réduction des pertes post-récolte par la transformation',
-      'Relations équilibrées avec les acteurs agricoles',
+      'Relations équilibrées avec les producteurs et coopératives',
     ],
   },
   {

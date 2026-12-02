@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowDownRight, ArrowRight } from 'lucide-react';
-import { HERO_IMAGE } from '../data/greenlandContent';
+import { BRAND_LOGO, BRAND_NAME, HERO_IMAGE } from '../data/greenlandContent';
 import { ResilientImage } from './ResilientImage';
 
 interface HeroProps {
@@ -12,30 +12,30 @@ export function Hero({ onDiscoverProducts, onContactClick }: HeroProps) {
   return (
     <section
       id="accueil"
-      className="relative flex min-h-[88vh] items-end overflow-hidden bg-[#081C14] pt-28 pb-16 sm:pb-24 lg:min-h-[92vh] lg:items-center lg:pt-24 lg:pb-20"
+      className="relative flex min-h-[86vh] items-end overflow-hidden bg-[#081C14] pt-28 pb-16 sm:pb-24 lg:min-h-[92vh] lg:items-center lg:pt-32 lg:pb-20"
     >
-      {/* Full-bleed immersive agricultural & industrial landscape */}
+      {/* Full-bleed immersive African agricultural & cooperative landscape */}
       <div className="absolute inset-0">
         <ResilientImage
           src={HERO_IMAGE}
-          alt="Cultures agricoles verdoyantes et infrastructure agro-industrielle GREENLAND au lever du jour"
+          alt="Plantation agricole verdoyante et unité agro-industrielle GREEN HAND COOP CA en Afrique"
           className="h-full w-full object-cover object-center"
-          fallbackTitle="GREENLAND Agroalimentaire"
+          fallbackTitle={BRAND_NAME}
           priority
         />
         {/* Measured scrim guaranteeing >= 4.5:1 text contrast */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#061811]/92 via-[#0A261B]/78 to-[#0E2F23]/35"
+          className="absolute inset-0 bg-gradient-to-r from-[#061811]/92 via-[#0A261B]/76 to-[#0E2F23]/30"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#061811]/85 via-transparent to-[#061811]/35"
+          className="absolute inset-0 bg-gradient-to-t from-[#061811]/85 via-transparent to-[#061811]/25"
         />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-end gap-12 lg:grid-cols-12">
+        <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-12">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -58,9 +58,9 @@ export function Hero({ onDiscoverProducts, onContactClick }: HeroProps) {
             {/* Prominent brand title & memorable slogan */}
             <h1
               className="font-display text-balance font-semibold tracking-tight text-white"
-              style={{ fontSize: 'clamp(2.5rem, 5.2vw, 4.35rem)', lineHeight: 1.06 }}
+              style={{ fontSize: 'clamp(2.35rem, 4.8vw, 4.1rem)', lineHeight: 1.06 }}
             >
-              GREENLAND
+              {BRAND_NAME}
             </h1>
 
             <p
@@ -70,11 +70,11 @@ export function Hero({ onDiscoverProducts, onContactClick }: HeroProps) {
               « De la richesse de la terre à la qualité de nos produits. »
             </p>
 
-            <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
-              Entreprise agroalimentaire engagée dans la commercialisation, la valorisation et la
-              transformation industrielle des ressources agricoles. Du manioc transformé aux épices
-              et préparations alimentaires, Greenland bâtit des gammes exigeantes tournées vers
-              l’avenir.
+            <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/88 sm:text-lg">
+              Coopérative et entreprise agroalimentaire engagée dans la commercialisation, la
+              valorisation et la transformation industrielle des ressources agricoles. Du manioc
+              transformé aux épices et préparations alimentaires, Green Hand COOP CA bâtit des gammes
+              exigeantes tournées vers l’avenir.
             </p>
 
             {/* Primary CTA + Secondary action */}
@@ -99,37 +99,47 @@ export function Hero({ onDiscoverProducts, onContactClick }: HeroProps) {
             </div>
           </motion.div>
 
-          {/* Architectural botanical index panel on desktop */}
+          {/* Unified ivory-botanical card where the transparent logo blends naturally with zero inner box */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-            className="hidden lg:col-span-4 lg:block"
+            className="lg:col-span-4"
           >
-            <div className="rounded-xl border border-white/15 bg-[#081C14]/65 p-7 backdrop-blur-md">
-              <p className="text-xs font-medium tracking-wider text-[#C9A45C] uppercase">
+            <div className="rounded-xl border border-[#0E2F23]/12 bg-[#F6F7F3]/95 p-7 text-[#0E2F23] shadow-xl backdrop-blur-md">
+              <div className="flex justify-center border-b border-[#0E2F23]/10 pb-6">
+                <img
+                  src={BRAND_LOGO}
+                  alt="Emblème officiel Green Hand COOP CA — Let's grow..."
+                  className="h-28 w-auto object-contain drop-shadow-[0_3px_8px_rgba(14,47,35,0.12)]"
+                />
+              </div>
+
+              <p className="mt-5 text-xs font-semibold tracking-wider text-[#1E5E42] uppercase">
                 Pôles d’activités
               </p>
-              <div className="mt-5 divide-y divide-white/12">
-                <div className="pb-4">
-                  <span className="text-xs font-medium text-[#86CFA0]">01 · Filière agricole</span>
-                  <p className="mt-1 text-sm font-medium text-white">
+              <div className="mt-4 divide-y divide-[#0E2F23]/10">
+                <div className="pb-3.5">
+                  <span className="text-xs font-semibold text-[#B8924A]">
+                    01 · Filière agricole
+                  </span>
+                  <p className="mt-1 text-sm font-medium text-[#0E2F23]">
                     Transformation et valorisation du manioc
                   </p>
                 </div>
-                <div className="py-4">
-                  <span className="text-xs font-medium text-[#86CFA0]">
+                <div className="py-3.5">
+                  <span className="text-xs font-semibold text-[#B8924A]">
                     02 · Art culinaire & épices
                   </span>
-                  <p className="mt-1 text-sm font-medium text-white">
+                  <p className="mt-1 text-sm font-medium text-[#0E2F23]">
                     Assaisonnements pour poulets, poissons & préparations alimentaires
                   </p>
                 </div>
-                <div className="pt-4">
-                  <span className="text-xs font-medium text-[#86CFA0]">
+                <div className="pt-3.5">
+                  <span className="text-xs font-semibold text-[#B8924A]">
                     03 · Ambition industrielle
                   </span>
-                  <p className="mt-1 text-sm font-medium text-white">
+                  <p className="mt-1 text-sm font-medium text-[#0E2F23]">
                     Et bien d’autres gammes et activités à venir
                   </p>
                 </div>

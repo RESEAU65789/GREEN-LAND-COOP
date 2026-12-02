@@ -25,7 +25,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
     fullName: '',
     organization: '',
     email: '',
-    topic: preselectedTopic || 'Informations générales sur Greenland',
+    topic: preselectedTopic || 'Informations générales sur Green Hand COOP CA',
     message: '',
   });
 
@@ -80,7 +80,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
   };
 
   const buildMailtoHref = (data: FormState) => {
-    const subject = encodeURIComponent(`[GREENLAND] ${data.topic} — ${data.fullName}`);
+    const subject = encodeURIComponent(`[GREEN HAND COOP CA] ${data.topic} — ${data.fullName}`);
     const bodyLines = [
       `Nom : ${data.fullName}`,
       data.organization ? `Entreprise / Organisation : ${data.organization}` : '',
@@ -106,7 +106,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
             className="mt-3 font-display text-balance font-semibold tracking-tight text-[#0E2F23]"
             style={{ fontSize: 'clamp(1.85rem, 3vw, 2.75rem)', lineHeight: 1.15 }}
           >
-            Échangez avec l’équipe Greenland
+            Échangez avec l’équipe Green Hand COOP CA
           </h2>
           <p className="mt-4 text-base leading-relaxed text-[#2C473A]">
             Pour toute demande de renseignements sur nos activités, nos futures gammes ou une
@@ -123,8 +123,8 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                 Coordonnées de l’entreprise
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-white/75">
-                Greenland structure actuellement ses canaux d’accueil et de distribution. Notre
-                adresse e-mail reste votre point de contact privilégié.
+                Green Hand COOP CA structure actuellement ses canaux d’accueil et de distribution.
+                Notre adresse e-mail reste votre point de contact privilégié.
               </p>
 
               <div className="mt-8 divide-y divide-white/15 border-y border-white/15">
@@ -177,7 +177,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
             <div className="mt-8 pt-2">
               <a
                 href={`mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(
-                  'Demande d’informations — GREENLAND'
+                  'Demande d’informations — GREEN HAND COOP CA'
                 )}`}
                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#D6EBD9] px-5 py-3 text-sm font-semibold text-[#081C14] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
@@ -229,7 +229,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                         fullName: '',
                         organization: '',
                         email: '',
-                        topic: 'Informations générales sur Greenland',
+                        topic: 'Informations générales sur Green Hand COOP CA',
                         message: '',
                       });
                     }}
@@ -330,8 +330,8 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                       onChange={(e) => setForm({ ...form, topic: e.target.value })}
                       className="mt-1.5 block min-h-11 w-full rounded-lg border border-[#0E2F23]/15 bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] focus:border-[#1E5E42] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#1E5E42]"
                     >
-                      <option value="Informations générales sur Greenland">
-                        Informations générales sur Greenland
+                      <option value="Informations générales sur Green Hand COOP CA">
+                        Informations générales sur Green Hand COOP CA
                       </option>
                       {PRODUCT_RANGES.map((product) => (
                         <option key={product.id} value={product.title}>

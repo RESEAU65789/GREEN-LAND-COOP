@@ -1,60 +1,65 @@
-import { CONTACT_INFO } from '../data/greenlandContent';
+import { BRAND_LOGO, BRAND_NAME, BRAND_SHORT_NAME, CONTACT_INFO } from '../data/greenlandContent';
 
 export function Footer() {
   return (
-    <footer className="bg-[#081C14] py-14 text-white">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-10 border-b border-white/12 pb-12 md:grid-cols-12">
-          {/* Brand column */}
+    <footer className="border-t border-[#0E2F23]/12 bg-[#EDF2EC] text-[#0E2F23]">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-12">
+          {/* Brand column with transparent logo directly on soft sage canvas */}
           <div className="md:col-span-5">
             <a
               href="#accueil"
-              className="font-display text-2xl font-semibold tracking-tight text-white"
+              aria-label={`${BRAND_NAME} — Retour en haut de page`}
+              className="inline-block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E5E42]"
             >
-              GREENLAND
+              <img
+                src={BRAND_LOGO}
+                alt={`Logo ${BRAND_NAME}`}
+                className="h-24 w-auto object-contain drop-shadow-[0_3px_8px_rgba(14,47,35,0.1)]"
+              />
             </a>
-            <p className="mt-3 max-w-sm font-display text-base italic text-[#D6EBD9]">
+            <p className="mt-4 max-w-sm font-display text-base font-medium italic text-[#1E5E42]">
               « De la richesse de la terre à la qualité de nos produits. »
             </p>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/70">
-              Entreprise agroalimentaire spécialisée dans la commercialisation, la valorisation et
-              la transformation industrielle des produits agricoles.
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-[#2C473A]">
+              Coopérative et entreprise agroalimentaire spécialisée dans la commercialisation, la
+              valorisation et la transformation industrielle des produits agricoles.
             </p>
           </div>
 
           {/* Navigation links */}
           <div className="md:col-span-3">
-            <p className="text-xs font-semibold tracking-wider text-[#C9A45C] uppercase">
+            <p className="text-xs font-semibold tracking-wider text-[#1E5E42] uppercase">
               Navigation
             </p>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/80">
+            <ul className="mt-4 space-y-2.5 text-sm text-[#2C473A]">
               <li>
-                <a href="#accueil" className="transition-colors hover:text-[#D6EBD9]">
+                <a href="#accueil" className="transition-colors hover:text-[#0E2F23]">
                   Accueil
                 </a>
               </li>
               <li>
-                <a href="#apropos" className="transition-colors hover:text-[#D6EBD9]">
-                  À propos de Greenland
+                <a href="#apropos" className="transition-colors hover:text-[#0E2F23]">
+                  À propos de {BRAND_SHORT_NAME}
                 </a>
               </li>
               <li>
-                <a href="#activites" className="transition-colors hover:text-[#D6EBD9]">
+                <a href="#activites" className="transition-colors hover:text-[#0E2F23]">
                   Nos activités
                 </a>
               </li>
               <li>
-                <a href="#produits" className="transition-colors hover:text-[#D6EBD9]">
+                <a href="#produits" className="transition-colors hover:text-[#0E2F23]">
                   Nos produits
                 </a>
               </li>
               <li>
-                <a href="#engagement" className="transition-colors hover:text-[#D6EBD9]">
+                <a href="#engagement" className="transition-colors hover:text-[#0E2F23]">
                   Notre engagement qualité
                 </a>
               </li>
               <li>
-                <a href="#perspectives" className="transition-colors hover:text-[#D6EBD9]">
+                <a href="#perspectives" className="transition-colors hover:text-[#0E2F23]">
                   Perspectives de développement
                 </a>
               </li>
@@ -63,31 +68,38 @@ export function Footer() {
 
           {/* Product ranges & contact */}
           <div className="md:col-span-4">
-            <p className="text-xs font-semibold tracking-wider text-[#C9A45C] uppercase">
+            <p className="text-xs font-semibold tracking-wider text-[#1E5E42] uppercase">
               Coordonnées
             </p>
-            <div className="mt-4 space-y-3 text-sm text-white/80">
+            <div className="mt-4 space-y-3 text-sm text-[#2C473A]">
               <p>
                 E-mail :{' '}
                 <a
                   href={`mailto:${CONTACT_INFO.email}`}
-                  className="font-medium text-white underline decoration-white/30 underline-offset-4 transition-colors hover:text-[#D6EBD9]"
+                  className="font-semibold text-[#0E2F23] underline decoration-[#1E5E42]/40 underline-offset-4 transition-colors hover:text-[#1E5E42]"
                 >
                   {CONTACT_INFO.email}
                 </a>
               </p>
               <p>Téléphone : {CONTACT_INFO.phoneLabel}</p>
-              <p className="pt-2 text-xs leading-relaxed text-white/60">
+              <p className="pt-2 text-xs leading-relaxed text-[#4B6659]">
                 Gammes : Manioc et produits dérivés · Épices pour poulets · Épices pour poissons ·
                 Autres préparations · Et bien d’autres produits à découvrir
               </p>
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-4 text-xs text-white/60 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} GREENLAND. Tous droits réservés.</p>
-          <p>Transformation, valorisation agricole et préparations alimentaires</p>
+      {/* Deep forest-green bottom anchor strip */}
+      <div className="bg-[#081C14] py-5 text-white/75">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 text-xs sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <p>
+            © {new Date().getFullYear()} {BRAND_NAME}. Tous droits réservés.
+          </p>
+          <p className="text-[#D6EBD9]/80">
+            Transformation, valorisation agricole et préparations alimentaires
+          </p>
         </div>
       </div>
     </footer>

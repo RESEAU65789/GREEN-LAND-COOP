@@ -27,8 +27,8 @@ export function PerspectivesSection({ onPartnerContact }: PerspectivesSectionPro
             Construire un acteur agro-industriel durable et évolutif
           </h2>
           <p className="mt-4 text-base leading-relaxed text-[#2C473A]">
-            Greenland déploie son projet par étapes maîtrisées, afin de consolider chaque activité
-            tout en préparant l’ouverture de nouvelles gammes alimentaires.
+            Green Hand COOP CA déploie son projet par étapes maîtrisées, afin de consolider chaque
+            activité tout en préparant l’ouverture de nouvelles gammes alimentaires.
           </p>
         </div>
 
@@ -87,7 +87,7 @@ export function PerspectivesSection({ onPartnerContact }: PerspectivesSectionPro
                   Axe {activeAxis.number}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>Feuille de route Greenland</span>
+                <span>Feuille de route Green Hand COOP CA</span>
               </div>
 
               <h3 className="mt-4 font-display text-2xl font-semibold tracking-wide text-white sm:text-3xl">

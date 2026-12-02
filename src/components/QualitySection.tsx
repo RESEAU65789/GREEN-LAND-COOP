@@ -20,7 +20,7 @@ export function QualitySection() {
 
           <div className="lg:col-span-5">
             <p className="text-base leading-relaxed text-[#2C473A]">
-              Parce que la confiance se construit dès la conception des procédés, Greenland
+              Parce que la confiance se construit dès la conception des procédés, Green Hand COOP CA
               s’appuie sur des principes stricts de sélection, de transformation propre et de
               régularité gustative.
             </p>
