@@ -43,8 +43,8 @@ export function Hero({ onDiscoverProducts, onContactClick }: HeroProps) {
                 className="h-28 w-auto object-contain drop-shadow-[0_6px_14px_rgba(6,24,17,0.35)] sm:h-36"
               />
             </div>
-            <p className="mt-1 font-sans text-xs font-semibold tracking-wide text-white not-italic drop-shadow-[0_2px_8px_rgba(6,24,17,0.95)] sm:text-sm">
-              L’agriculture, notre fascination.
+            <p className="mt-1 font-display text-xs font-semibold italic tracking-[0.015em] text-white drop-shadow-[0_2px_10px_rgba(6,24,17,0.95)] sm:text-sm">
+              « Cultiver l’excellence, bâtir l’avenir agricole. »
             </p>
           </div>
 
@@ -88,8 +88,8 @@ export function Hero({ onDiscoverProducts, onContactClick }: HeroProps) {
             {BRAND_NAME}
           </h1>
 
-          <p className="mt-3 font-sans text-lg font-medium leading-snug text-[#D6EBD9] not-italic sm:text-xl">
-            « De la richesse de la terre à la qualité de nos produits. »
+          <p className="mt-3 font-display text-lg font-medium italic leading-snug tracking-[0.01em] text-[#D6EBD9] sm:text-xl">
+            « Valoriser nos ressources naturelles, transformer l’avenir. »
           </p>
 
           <p className="mt-4 text-sm leading-relaxed text-white/88 sm:text-base">
@@ -199,10 +199,10 @@ export function Hero({ onDiscoverProducts, onContactClick }: HeroProps) {
               </h1>
 
               <p
-                className="mt-4 max-w-sm font-sans font-medium text-[#D6EBD9] not-italic"
-                style={{ fontSize: 'clamp(1.1rem, 1.5vw, 1.45rem)', lineHeight: 1.32 }}
+                className="mt-4 max-w-sm font-display font-medium italic tracking-[0.01em] text-[#D6EBD9]"
+                style={{ fontSize: 'clamp(1.2rem, 1.65vw, 1.55rem)', lineHeight: 1.32 }}
               >
-                « De la richesse de la terre à la qualité de nos produits. »
+                « Valoriser nos ressources naturelles, transformer l’avenir. »
               </p>
 
               <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/90 xl:text-base">
@@ -252,8 +252,8 @@ export function Hero({ onDiscoverProducts, onContactClick }: HeroProps) {
 
               <div className="mt-1 flex flex-col items-center">
                 <span aria-hidden="true" className="mb-2.5 h-[2px] w-14 bg-[#CBE86B]" />
-                <p className="font-sans text-lg font-semibold tracking-wide text-white not-italic drop-shadow-[0_3px_12px_rgba(6,24,17,0.95)] xl:text-xl">
-                  L’agriculture, notre fascination.
+                <p className="font-display text-lg font-semibold italic tracking-[0.015em] text-white drop-shadow-[0_3px_12px_rgba(6,24,17,0.95)] xl:text-xl">
+                  « Cultiver l’excellence, bâtir l’avenir agricole. »
                 </p>
               </div>
             </motion.div>

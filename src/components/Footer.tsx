@@ -25,8 +25,8 @@ export function Footer() {
                 {BRAND_NAME}
               </span>
             </a>
-            <p className="mt-4 max-w-sm font-display text-base font-medium italic text-[#1E5E42]">
-              « De la richesse de la terre à la qualité de nos produits. »
+            <p className="mt-4 max-w-sm font-display text-base font-medium italic tracking-[0.01em] text-[#1E5E42]">
+              « Valoriser nos ressources naturelles, transformer l’avenir. »
             </p>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#2C473A]">
               Coopérative et entreprise agroalimentaire spécialisée dans la commercialisation, la
