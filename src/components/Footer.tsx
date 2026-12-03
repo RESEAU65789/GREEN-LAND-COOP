@@ -5,18 +5,25 @@ export function Footer() {
     <footer className="border-t border-[#0E2F23]/12 bg-[#EDF2EC] text-[#0E2F23]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
-          {/* Brand column with transparent logo directly on soft sage canvas */}
+          {/* Brand column with transparent logo + dark forest-green brand title */}
           <div className="md:col-span-5">
             <a
               href="#accueil"
               aria-label={`${BRAND_NAME} — Retour en haut de page`}
-              className="inline-block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E5E42]"
+              className="inline-flex flex-wrap items-center gap-3.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E5E42]"
             >
               <img
                 src={BRAND_LOGO}
                 alt={`Logo ${BRAND_NAME}`}
-                className="h-24 w-auto object-contain drop-shadow-[0_3px_8px_rgba(14,47,35,0.1)]"
+                className="h-16 w-auto object-contain drop-shadow-[0_3px_8px_rgba(14,47,35,0.1)] sm:h-20"
               />
+              <span
+                aria-hidden="true"
+                className="hidden h-9 w-px bg-[#0E2F23]/20 sm:inline-block"
+              />
+              <span className="font-display text-xl font-bold tracking-tight text-[#0E2F23] sm:text-2xl">
+                {BRAND_NAME}
+              </span>
             </a>
             <p className="mt-4 max-w-sm font-display text-base font-medium italic text-[#1E5E42]">
               « De la richesse de la terre à la qualité de nos produits. »

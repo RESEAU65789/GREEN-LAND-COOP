@@ -40,7 +40,7 @@ export function Navbar({ onNavigateContact }: NavbarProps) {
       }`}
     >
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
-        {/* Zone 1: Transparent logo resting directly on the off-white botanical header */}
+        {/* Zone 1: Transparent logo + dark forest-green brand title on one clean line */}
         <a
           href="#accueil"
           aria-label={`${BRAND_NAME} — Retour à l'accueil`}
@@ -49,9 +49,15 @@ export function Navbar({ onNavigateContact }: NavbarProps) {
           <img
             src={BRAND_LOGO}
             alt={`Logo ${BRAND_NAME}`}
-            className="h-12 w-auto object-contain drop-shadow-[0_2px_4px_rgba(14,47,35,0.08)] sm:h-[54px]"
+            className="h-11 w-auto object-contain drop-shadow-[0_2px_4px_rgba(14,47,35,0.08)] sm:h-12"
           />
-          <span className="sr-only">{BRAND_NAME}</span>
+          <span
+            aria-hidden="true"
+            className="hidden h-6 w-px bg-[#0E2F23]/20 sm:inline-block"
+          />
+          <span className="font-display text-base font-bold tracking-tight text-[#0E2F23] sm:text-lg xl:text-xl">
+            {BRAND_NAME}
+          </span>
         </a>
 
         {/* Zone 2: 5 concise single-line text navigation links */}
