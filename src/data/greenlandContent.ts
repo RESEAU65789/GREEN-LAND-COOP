@@ -42,12 +42,18 @@ export const BRAND_NAME = 'GREEN HAND COOP CA';
 export const BRAND_SHORT_NAME = 'Green Hand COOP CA';
 export const BRAND_LOGO = '/assets/aistudio/Logo__cologique_Green_Hand_Coop_CA_453e3508.png';
 
-export const HERO_IMAGE = '/src/assets/images/hero_africa_agro_1796230372519.jpg';
+export const HERO_IMAGE = '/src/assets/images/hero_africa_agro_v2_1796297527473.jpg';
+export const HERO_COMPOSITE_IMAGE = '/src/assets/images/hero_greenhand_v3_1796298532007.jpg';
 export const ABOUT_IMAGE = '/src/assets/images/about_africa_coop_1796230371242.jpg';
+export const FARMER_MALE_IMAGE =
+  '/assets/aistudio/Google_Flow_-_AI_Creative_Studio_for_Video__Images_8cbc2c6c.jfif';
+export const FARMER_FEMALE_IMAGE =
+  '/assets/aistudio/Download_premium_image_of_Harvesting_organic_plant_smile__by_Praew_about_african_farmer__african_farming__pineapple_plantation__background__and_plant_13148319_40e0dea9.jfif';
 
 export const CONTACT_INFO = {
-  email: 'guiland@gmail.com',
-  phoneLabel: 'À renseigner ultérieurement',
+  email: 'greenhandcoop@gmail.com',
+  phones: ['655 86 60 42', '695 99 22 24'],
+  phoneLabel: '655 86 60 42 / 695 99 22 24',
 };
 
 export const ACTIVITY_PILLARS: ActivityPillar[] = [

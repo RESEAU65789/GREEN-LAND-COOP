@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { BotanicalMosaicStrip } from './components/BotanicalMosaicStrip';
 import { AboutSection } from './components/AboutSection';
 import { ActivitiesSection } from './components/ActivitiesSection';
 import { ProductsSection } from './components/ProductsSection';
 import { QualitySection } from './components/QualitySection';
 import { PerspectivesSection } from './components/PerspectivesSection';
+import { FaqSection } from './components/FaqSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 
@@ -41,6 +43,8 @@ export default function App() {
             onContactClick={() => scrollToSection('contact')}
           />
 
+          <BotanicalMosaicStrip onNavigateSection={scrollToSection} />
+
           <AboutSection />
 
           <ActivitiesSection onExploreProducts={() => scrollToSection('produits')} />
@@ -50,6 +54,8 @@ export default function App() {
           <QualitySection />
 
           <PerspectivesSection onPartnerContact={handlePartnerContact} />
+
+          <FaqSection onAskQuestion={() => scrollToSection('contact')} />
 
           <ContactSection preselectedTopic={selectedInquiryTopic} />
         </main>

@@ -1,13 +1,14 @@
 import { motion } from 'motion/react';
 import { ABOUT_IMAGE, BRAND_SHORT_NAME } from '../data/greenlandContent';
 import { ResilientImage } from './ResilientImage';
+import { FarmerDuoFrame } from './FarmerDuoFrame';
 
 export function AboutSection() {
   return (
     <section id="apropos" className="bg-[#F6F7F3] py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-stretch gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* Left editorial column */}
+        <div className="grid items-stretch gap-12 lg:grid-cols-12 lg:gap-14">
+          {/* Left editorial presentation column */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -81,26 +82,38 @@ export function AboutSection() {
             </div>
           </motion.div>
 
-          {/* Right stretched media column without overlaid logo sticker box */}
+          {/* Right visual presentation column: Paired farmers in the plantation + Retained workshop photograph */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6"
+            className="flex flex-col gap-5 lg:col-span-6"
           >
-            <div className="relative h-full min-h-[340px] overflow-hidden rounded-xl border border-[#0E2F23]/10 bg-[#EDF2EC]">
+            {/* Frame 1: Cultivateur & Cultivatrice paired together against the plantation */}
+            <div className="relative overflow-hidden rounded-xl border border-[#0E2F23]/12 bg-[#0E2F23] shadow-sm">
+              <FarmerDuoFrame />
+              <div className="flex items-center justify-between border-t border-white/10 bg-[#0E2F23] px-5 py-3 text-xs text-white/90">
+                <span className="font-medium text-[#D6EBD9]">
+                  Nos producteurs engagés au cœur des cultures
+                </span>
+                <span className="text-[#CBE86B]">Terre & savoir-faire</span>
+              </div>
+            </div>
+
+            {/* Frame 2: Retained agro-industrial transformation workshop */}
+            <div className="relative flex-1 overflow-hidden rounded-xl border border-[#0E2F23]/12 bg-[#EDF2EC]">
               <ResilientImage
                 src={ABOUT_IMAGE}
                 alt="Équipe de spécialistes africains en atelier de tri et de transformation agroalimentaire"
-                className="h-full w-full object-cover lg:h-full"
+                className="h-64 w-full object-cover sm:h-72 lg:h-full"
                 fallbackTitle="Savoir-faire agro-industriel"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#081C14]/75 to-transparent"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#081C14]/80 to-transparent"
               />
-              <div className="absolute inset-x-6 bottom-5 flex items-center justify-between text-xs text-white/95">
+              <div className="absolute inset-x-5 bottom-4 flex items-center justify-between text-xs text-white/95">
                 <span>Transformation & assemblage maîtrisés</span>
                 <span className="text-[#D6EBD9]">Image illustrative</span>
               </div>

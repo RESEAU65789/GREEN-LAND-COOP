@@ -8,11 +8,28 @@ interface ActivitiesSectionProps {
 
 export function ActivitiesSection({ onExploreProducts }: ActivitiesSectionProps) {
   return (
-    <section id="activites" className="bg-[#0E2F23] py-20 text-white sm:py-28">
+    <section id="activites" className="relative bg-[#0E2F23] pt-24 pb-20 text-white sm:pt-32 sm:pb-28">
+      {/* Organic botanical transition from light About section */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden leading-none"
+      >
+        <svg
+          viewBox="0 0 1440 32"
+          preserveAspectRatio="none"
+          className="h-5 w-full text-[#F6F7F3] sm:h-7"
+        >
+          <path
+            fill="currentColor"
+            d="M0,0 L1440,0 L1440,14 C1310,28 1190,6 1050,18 C910,30 770,4 630,16 C490,28 360,8 220,20 C110,28 45,12 0,18 Z"
+          />
+        </svg>
+      </div>
+
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 border-b border-white/15 pb-10 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#C9A45C] uppercase">
+            <p className="text-xs font-semibold tracking-wider text-[#CBE86B] uppercase">
               Nos activités
             </p>
             <h2
@@ -26,10 +43,12 @@ export function ActivitiesSection({ onExploreProducts }: ActivitiesSectionProps)
           <button
             type="button"
             onClick={onExploreProducts}
-            className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-white/25 px-4 py-2 text-sm font-medium text-[#D6EBD9] whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#D6EBD9] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6EBD9] md:self-auto"
+            className="group inline-flex min-h-11 items-center gap-2.5 self-start rounded-full bg-[#CBE86B] py-1.5 pr-2 pl-5 text-sm font-semibold text-[#081C14] whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#DDF490] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:self-auto"
           >
             <span>Voir les gammes associées</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#081C14] text-white transition-transform duration-150 group-hover:translate-x-0.5">
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
           </button>
         </div>
 
@@ -51,8 +70,8 @@ export function ActivitiesSection({ onExploreProducts }: ActivitiesSectionProps)
                 }`}
               >
                 <div className={isFeatured ? 'lg:col-span-7' : ''}>
-                  <div className="flex items-center gap-3 text-xs tracking-wide text-[#86CFA0]">
-                    <span className="font-semibold text-[#C9A45C] tabular-nums">
+                  <div className="flex items-center gap-3 text-xs tracking-wide text-[#D6EBD9]">
+                    <span className="font-semibold text-[#CBE86B] tabular-nums">
                       {pillar.number}.
                     </span>
                     <span aria-hidden="true">·</span>

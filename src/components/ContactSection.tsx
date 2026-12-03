@@ -123,8 +123,8 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                 Coordonnées de l’entreprise
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-white/75">
-                Green Hand COOP CA structure actuellement ses canaux d’accueil et de distribution.
-                Notre adresse e-mail reste votre point de contact privilégié.
+                Notre équipe reste à votre écoute par e-mail ou par téléphone pour toute demande
+                d’information, de commande ou de partenariat.
               </p>
 
               <div className="mt-8 divide-y divide-white/15 border-y border-white/15">
@@ -137,7 +137,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
                     <a
                       href={`mailto:${CONTACT_INFO.email}`}
-                      className="text-lg font-semibold text-white underline decoration-[#C9A45C]/60 underline-offset-4 transition-colors hover:text-[#D6EBD9]"
+                      className="text-base font-semibold text-white underline decoration-[#C9A45C]/60 underline-offset-4 transition-colors hover:text-[#D6EBD9] sm:text-lg"
                     >
                       {CONTACT_INFO.email}
                     </a>
@@ -161,15 +161,29 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                   </div>
                 </div>
 
-                {/* Phone */}
+                {/* Phones */}
                 <div className="py-5">
                   <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#86CFA0] uppercase">
                     <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Numéro de téléphone</span>
+                    <span>Numéros de téléphone</span>
                   </div>
-                  <p className="mt-2 text-base font-medium text-white/85">
-                    {CONTACT_INFO.phoneLabel}
-                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-semibold text-white tabular-nums">
+                    {CONTACT_INFO.phones.map((phone, index) => (
+                      <span key={phone} className="inline-flex items-center gap-3">
+                        {index > 0 && (
+                          <span aria-hidden="true" className="text-[#C9A45C]">
+                            /
+                          </span>
+                        )}
+                        <a
+                          href={`tel:${phone.replace(/\s+/g, '')}`}
+                          className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#D6EBD9]"
+                        >
+                          {phone}
+                        </a>
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

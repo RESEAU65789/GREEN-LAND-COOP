@@ -88,7 +88,20 @@ export function Footer() {
                   {CONTACT_INFO.email}
                 </a>
               </p>
-              <p>Téléphone : {CONTACT_INFO.phoneLabel}</p>
+              <p className="tabular-nums">
+                Téléphone :{' '}
+                {CONTACT_INFO.phones.map((phone, index) => (
+                  <span key={phone}>
+                    {index > 0 && ' / '}
+                    <a
+                      href={`tel:${phone.replace(/\s+/g, '')}`}
+                      className="font-semibold text-[#0E2F23] underline decoration-[#1E5E42]/40 underline-offset-4 transition-colors hover:text-[#1E5E42]"
+                    >
+                      {phone}
+                    </a>
+                  </span>
+                ))}
+              </p>
               <p className="pt-2 text-xs leading-relaxed text-[#4B6659]">
                 Gammes : Manioc et produits dérivés · Épices pour poulets · Épices pour poissons ·
                 Autres préparations · Et bien d’autres produits à découvrir
