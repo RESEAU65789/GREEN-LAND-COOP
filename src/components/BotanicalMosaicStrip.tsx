@@ -5,7 +5,7 @@ interface MosaicTile {
   label: string;
   sublabel: string;
   targetSection: string;
-  variant: 'dark' | 'green' | 'light';
+  variant: 'dark' | 'meadow' | 'light';
   icon: 'sprout' | 'cassava' | 'mortar' | 'fish' | 'industry' | 'horizon';
 }
 
@@ -22,8 +22,8 @@ const MOSAIC_TILES: MosaicTile[] = [
     id: 'manioc',
     label: 'Filière manioc',
     sublabel: 'Transformation',
-    targetSection: 'produits',
-    variant: 'green',
+    targetSection: 'activites',
+    variant: 'meadow',
     icon: 'cassava',
   },
   {
@@ -35,12 +35,12 @@ const MOSAIC_TILES: MosaicTile[] = [
     icon: 'mortar',
   },
   {
-    id: 'poisson',
-    label: 'Épices poissons',
-    sublabel: 'Aromates fins',
-    targetSection: 'produits',
-    variant: 'green',
-    icon: 'fish',
+    id: 'processus',
+    label: 'Notre processus',
+    sublabel: '5 étapes clés',
+    targetSection: 'processus',
+    variant: 'meadow',
+    icon: 'industry',
   },
   {
     id: 'qualite',
@@ -48,13 +48,13 @@ const MOSAIC_TILES: MosaicTile[] = [
     sublabel: 'Hygiène & rigueur',
     targetSection: 'engagement',
     variant: 'light',
-    icon: 'industry',
+    icon: 'fish',
   },
   {
-    id: 'avenir',
-    label: 'Nouvelles gammes',
-    sublabel: 'Développement',
-    targetSection: 'perspectives',
+    id: 'galerie',
+    label: 'Galerie visuelle',
+    sublabel: 'Terroirs & gammes',
+    targetSection: 'galerie',
     variant: 'dark',
     icon: 'horizon',
   },
@@ -72,12 +72,7 @@ function TileGlyph({ icon, className }: { icon: MosaicTile['icon']; className?: 
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path
-            d="M14 40H34"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-          />
+          <path d="M14 40H34" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
         </svg>
       );
     case 'cassava':
@@ -166,23 +161,27 @@ export function BotanicalMosaicStrip({ onNavigateSection }: BotanicalMosaicStrip
   return (
     <section
       aria-label="Univers agro-industriel Green Hand COOP CA"
-      className="relative z-20 bg-[#F6F7F3]"
+      className="relative z-20 bg-[#F4F7EF]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="-mt-8 grid grid-cols-2 overflow-hidden rounded-xl border border-[#0E2F23]/12 shadow-lg sm:grid-cols-3 lg:grid-cols-6">
+        <div className="-mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-[#0E3F1E]/12 shadow-lg sm:grid-cols-3 lg:grid-cols-6">
           {MOSAIC_TILES.map((tile, idx) => {
             const styleClass =
               tile.variant === 'dark'
-                ? 'bg-[#0E2F23] text-white hover:bg-[#164433]'
-                : tile.variant === 'green'
-                  ? 'bg-[#2E6F3E] text-white hover:bg-[#245931]'
-                  : 'bg-white text-[#0E2F23] hover:bg-[#EDF2EC]';
+                ? 'bg-[#0E3F1E] text-white hover:bg-[#165229]'
+                : tile.variant === 'meadow'
+                  ? 'bg-[#59A92C] text-white hover:bg-[#498E22]'
+                  : 'bg-white text-[#0E3F1E] hover:bg-[#EDF3E8]';
 
             const sublabelClass =
-              tile.variant === 'light' ? 'text-[#4B6659]' : 'text-[#D6EBD9]/85';
+              tile.variant === 'light' ? 'text-[#4B6659]' : 'text-white/85';
 
             const iconClass =
-              tile.variant === 'light' ? 'text-[#1E5E42]' : 'text-[#CBE86B]';
+              tile.variant === 'light'
+                ? 'text-[#59A92C]'
+                : tile.variant === 'meadow'
+                  ? 'text-white'
+                  : 'text-[#CBE86B]';
 
             return (
               <motion.button

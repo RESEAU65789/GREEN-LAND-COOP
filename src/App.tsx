@@ -6,7 +6,9 @@ import { BotanicalMosaicStrip } from './components/BotanicalMosaicStrip';
 import { AboutSection } from './components/AboutSection';
 import { ActivitiesSection } from './components/ActivitiesSection';
 import { ProductsSection } from './components/ProductsSection';
+import { ProcessSection } from './components/ProcessSection';
 import { QualitySection } from './components/QualitySection';
+import { GallerySection } from './components/GallerySection';
 import { PerspectivesSection } from './components/PerspectivesSection';
 import { FaqSection } from './components/FaqSection';
 import { ContactSection } from './components/ContactSection';
@@ -34,7 +36,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F6F7F3] text-[#11241C]">
+      <div className="min-h-screen bg-[#F4F7EF] text-[#11241C]">
         <Navbar onNavigateContact={() => scrollToSection('contact')} />
 
         <main>
@@ -51,7 +53,11 @@ export default function App() {
 
           <ProductsSection onSelectProductForInquiry={handleSelectProductForInquiry} />
 
+          <ProcessSection />
+
           <QualitySection />
+
+          <GallerySection onExploreProducts={() => scrollToSection('produits')} />
 
           <PerspectivesSection onPartnerContact={handlePartnerContact} />
 

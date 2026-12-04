@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, Copy, Mail, Phone, Send } from 'lucide-react';
+import { ArrowRight, Check, Copy, Mail, Phone, Send } from 'lucide-react';
 import { CONTACT_INFO, PRODUCT_RANGES } from '../data/greenlandContent';
 
 interface ContactSectionProps {
@@ -96,14 +96,14 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
   };
 
   return (
-    <section id="contact" className="border-t border-[#0E2F23]/10 bg-[#F6F7F3] py-20 sm:py-28">
+    <section id="contact" className="border-t border-[#0E3F1E]/10 bg-[#F4F7EF] py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wider text-[#1E5E42] uppercase">
+          <p className="text-xs font-semibold tracking-wider text-[#59A92C] uppercase">
             Contact & Informations
           </p>
           <h2
-            className="mt-3 font-display text-balance font-semibold tracking-tight text-[#0E2F23]"
+            className="mt-3 font-display text-balance font-bold tracking-tight text-[#0E3F1E]"
             style={{ fontSize: 'clamp(1.85rem, 3vw, 2.75rem)', lineHeight: 1.15 }}
           >
             Échangez avec l’équipe Green Hand COOP CA
@@ -117,38 +117,38 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
 
         <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-stretch">
           {/* Left column: Coordinates & Direct Email CTA */}
-          <div className="flex flex-col justify-between rounded-xl bg-[#0E2F23] p-8 text-white sm:p-10 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-3xl bg-[#0E3F1E] p-8 text-white shadow-sm sm:p-10 lg:col-span-5">
             <div>
-              <h3 className="font-display text-2xl font-semibold text-white">
+              <h3 className="font-display text-2xl font-bold text-white">
                 Coordonnées de l’entreprise
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-white/75">
+              <p className="mt-3 text-sm leading-relaxed text-[#EDF3E8]/80">
                 Notre équipe reste à votre écoute par e-mail ou par téléphone pour toute demande
                 d’information, de commande ou de partenariat.
               </p>
 
-              <div className="mt-8 divide-y divide-white/15 border-y border-white/15">
+              <div className="mt-8 space-y-4">
                 {/* Email */}
-                <div className="py-5">
-                  <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#86CFA0] uppercase">
-                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                <div className="rounded-2xl border border-white/10 bg-[#165229] p-5">
+                  <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#CBE86B] uppercase">
+                    <Mail className="h-4 w-4" aria-hidden="true" />
                     <span>Adresse e-mail</span>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
                     <a
                       href={`mailto:${CONTACT_INFO.email}`}
-                      className="text-base font-semibold text-white underline decoration-[#C9A45C]/60 underline-offset-4 transition-colors hover:text-[#D6EBD9] sm:text-lg"
+                      className="text-base font-semibold text-white underline decoration-[#CBE86B]/50 underline-offset-4 transition-colors hover:text-[#CBE86B] sm:text-lg"
                     >
                       {CONTACT_INFO.email}
                     </a>
                     <button
                       type="button"
                       onClick={handleCopyEmail}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-white/20 px-3 py-1 text-xs font-medium text-[#D6EBD9] transition-colors hover:border-white/50 hover:bg-white/10"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-[#0E3F1E]/60 px-3 py-1 text-xs font-medium text-[#EDF3E8] transition-colors hover:border-white/50 hover:bg-[#0E3F1E]"
                     >
                       {copiedEmail ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-[#86CFA0]" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-[#CBE86B]" aria-hidden="true" />
                           <span>Copié</span>
                         </>
                       ) : (
@@ -162,22 +162,22 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                 </div>
 
                 {/* Phones */}
-                <div className="py-5">
-                  <div className="flex items-center gap-2 text-xs font-medium tracking-wider text-[#86CFA0] uppercase">
-                    <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                <div className="rounded-2xl border border-white/10 bg-[#165229] p-5">
+                  <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#CBE86B] uppercase">
+                    <Phone className="h-4 w-4" aria-hidden="true" />
                     <span>Numéros de téléphone</span>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-semibold text-white tabular-nums">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-semibold text-white tabular-nums">
                     {CONTACT_INFO.phones.map((phone, index) => (
                       <span key={phone} className="inline-flex items-center gap-3">
                         {index > 0 && (
-                          <span aria-hidden="true" className="text-[#C9A45C]">
+                          <span aria-hidden="true" className="text-[#CBE86B]">
                             /
                           </span>
                         )}
                         <a
                           href={`tel:${phone.replace(/\s+/g, '')}`}
-                          className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#D6EBD9]"
+                          className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#CBE86B]"
                         >
                           {phone}
                         </a>
@@ -193,17 +193,22 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                 href={`mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(
                   'Demande d’informations — GREEN HAND COOP CA'
                 )}`}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#D6EBD9] px-5 py-3 text-sm font-semibold text-[#081C14] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="group inline-flex min-h-12 w-full items-center justify-between rounded-xl bg-[#59A92C] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white transition-colors hover:bg-[#498E22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <Mail className="h-4 w-4" aria-hidden="true" />
-                <span>Contacter par e-mail</span>
+                <span className="inline-flex items-center gap-2">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <span>Contacter par e-mail</span>
+                </span>
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#082312] text-white transition-transform duration-150 group-hover:translate-x-0.5">
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </span>
               </a>
             </div>
           </div>
 
           {/* Right column: Inquiry Form */}
-          <div className="rounded-xl border border-[#0E2F23]/12 bg-white p-8 sm:p-10 lg:col-span-7">
-            <h3 className="font-display text-2xl font-semibold text-[#0E2F23]">
+          <div className="rounded-3xl border border-[#0E3F1E]/10 bg-white p-8 shadow-xs sm:p-10 lg:col-span-7">
+            <h3 className="font-display text-2xl font-bold text-[#0E3F1E]">
               Formulaire de demande d’informations
             </h3>
             <p className="mt-2 text-sm text-[#3D594B]">
@@ -214,22 +219,22 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
             {submittedData ? (
               <div
                 role="status"
-                className="mt-8 rounded-xl border border-[#1E5E42]/25 bg-[#EDF2EC] p-6 sm:p-8"
+                className="mt-8 rounded-2xl border border-[#59A92C]/30 bg-[#F4F7EF] p-6 sm:p-8"
               >
-                <div className="flex items-center gap-2.5 text-sm font-semibold text-[#0E2F23]">
-                  <Check className="h-5 w-5 text-[#1E5E42]" aria-hidden="true" />
+                <div className="flex items-center gap-2.5 text-sm font-bold text-[#0E3F1E]">
+                  <Check className="h-5 w-5 text-[#59A92C]" aria-hidden="true" />
                   <span>Votre demande a bien été préparée</span>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-[#2C473A]">
-                  Merci, <span className="font-semibold text-[#0E2F23]">{submittedData.fullName}</span>.
+                  Merci, <span className="font-semibold text-[#0E3F1E]">{submittedData.fullName}</span>.
                   Votre message concernant « {submittedData.topic} » est prêt à être transmis à{' '}
-                  <span className="font-semibold text-[#0E2F23]">{CONTACT_INFO.email}</span>.
+                  <span className="font-semibold text-[#0E3F1E]">{CONTACT_INFO.email}</span>.
                 </p>
 
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <a
                     href={buildMailtoHref(submittedData)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0E2F23] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E5E42]"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#59A92C] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#498E22]"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
                     <span>Envoyer via votre messagerie</span>
@@ -247,7 +252,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                         message: '',
                       });
                     }}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-[#0E2F23]/20 bg-white px-4 py-2.5 text-sm font-medium text-[#0E2F23] transition-colors hover:bg-[#F6F7F3]"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-[#0E3F1E]/20 bg-white px-4 py-2.5 text-sm font-medium text-[#0E3F1E] transition-colors hover:bg-[#EDF3E8]"
                   >
                     Nouvelle demande
                   </button>
@@ -259,7 +264,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                   <div>
                     <label
                       htmlFor="contact-fullname"
-                      className="block text-sm font-medium text-[#0E2F23]"
+                      className="block text-sm font-semibold text-[#0E3F1E]"
                     >
                       Nom complet *
                     </label>
@@ -273,10 +278,10 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                         if (errors.fullName) setErrors({ ...errors, fullName: undefined });
                       }}
                       placeholder="Votre nom et prénom"
-                      className={`mt-1.5 block min-h-11 w-full rounded-lg border bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                      className={`mt-1.5 block min-h-11 w-full rounded-xl border bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
                         errors.fullName
                           ? 'border-red-600 focus:outline-red-600'
-                          : 'border-[#0E2F23]/15 focus:border-[#1E5E42] focus:outline-[#1E5E42]'
+                          : 'border-[#0E3F1E]/15 focus:border-[#59A92C] focus:outline-[#59A92C]'
                       }`}
                     />
                     {errors.fullName && (
@@ -287,7 +292,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                   <div>
                     <label
                       htmlFor="contact-org"
-                      className="block text-sm font-medium text-[#0E2F23]"
+                      className="block text-sm font-semibold text-[#0E3F1E]"
                     >
                       Entreprise / Organisation
                     </label>
@@ -297,7 +302,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                       value={form.organization}
                       onChange={(e) => setForm({ ...form, organization: e.target.value })}
                       placeholder="Facultatif"
-                      className="mt-1.5 block min-h-11 w-full rounded-lg border border-[#0E2F23]/15 bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] placeholder:text-[#5B7568] focus:border-[#1E5E42] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#1E5E42]"
+                      className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#5B7568] focus:border-[#59A92C] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#59A92C]"
                     />
                   </div>
                 </div>
@@ -306,7 +311,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block text-sm font-medium text-[#0E2F23]"
+                      className="block text-sm font-semibold text-[#0E3F1E]"
                     >
                       Adresse e-mail *
                     </label>
@@ -320,10 +325,10 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                         if (errors.email) setErrors({ ...errors, email: undefined });
                       }}
                       placeholder="nom@exemple.com"
-                      className={`mt-1.5 block min-h-11 w-full rounded-lg border bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                      className={`mt-1.5 block min-h-11 w-full rounded-xl border bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
                         errors.email
                           ? 'border-red-600 focus:outline-red-600'
-                          : 'border-[#0E2F23]/15 focus:border-[#1E5E42] focus:outline-[#1E5E42]'
+                          : 'border-[#0E3F1E]/15 focus:border-[#59A92C] focus:outline-[#59A92C]'
                       }`}
                     />
                     {errors.email && (
@@ -334,7 +339,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                   <div>
                     <label
                       htmlFor="contact-topic"
-                      className="block text-sm font-medium text-[#0E2F23]"
+                      className="block text-sm font-semibold text-[#0E3F1E]"
                     >
                       Objet de la demande
                     </label>
@@ -342,7 +347,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                       id="contact-topic"
                       value={form.topic}
                       onChange={(e) => setForm({ ...form, topic: e.target.value })}
-                      className="mt-1.5 block min-h-11 w-full rounded-lg border border-[#0E2F23]/15 bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] focus:border-[#1E5E42] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#1E5E42]"
+                      className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] focus:border-[#59A92C] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#59A92C]"
                     >
                       <option value="Informations générales sur Green Hand COOP CA">
                         Informations générales sur Green Hand COOP CA
@@ -362,7 +367,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                 <div>
                   <label
                     htmlFor="contact-message"
-                    className="block text-sm font-medium text-[#0E2F23]"
+                    className="block text-sm font-semibold text-[#0E3F1E]"
                   >
                     Votre message *
                   </label>
@@ -376,10 +381,10 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                       if (errors.message) setErrors({ ...errors, message: undefined });
                     }}
                     placeholder="Décrivez votre besoin, votre question ou votre projet de collaboration..."
-                    className={`mt-1.5 block w-full rounded-lg border bg-[#F6F7F3] px-3.5 py-2.5 text-sm text-[#0E2F23] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                    className={`mt-1.5 block w-full rounded-xl border bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
                       errors.message
                         ? 'border-red-600 focus:outline-red-600'
-                        : 'border-[#0E2F23]/15 focus:border-[#1E5E42] focus:outline-[#1E5E42]'
+                        : 'border-[#0E3F1E]/15 focus:border-[#59A92C] focus:outline-[#59A92C]'
                     }`}
                   />
                   {errors.message && (
@@ -393,10 +398,12 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                   </p>
                   <button
                     type="submit"
-                    className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#0E2F23] px-6 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#1E5E42] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E2F23]"
+                    className="group inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#59A92C] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#498E22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E]"
                   >
                     <span>Envoyer la demande</span>
-                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#0E3F1E] text-white transition-transform duration-150 group-hover:translate-x-0.5">
+                      <Send className="h-4 w-4" aria-hidden="true" />
+                    </span>
                   </button>
                 </div>
               </form>

@@ -4,15 +4,15 @@
   --font-display: "Playfair Display", Georgia, serif;
   --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
 
-  --color-forest-950: #081c14;
-  --color-forest-900: #0e2f23;
-  --color-forest-800: #164433;
-  --color-forest-700: #1e5e42;
-  --color-sage-200: #d6ebd9;
-  --color-sage-100: #edf2ec;
-  --color-canvas: #f6f7f3;
+  --color-forest-950: #082312;
+  --color-forest-900: #0e3f1e;
+  --color-forest-800: #165229;
+  --color-meadow-600: #498e22;
+  --color-meadow-500: #59a92c;
+  --color-lime-300: #cbe86b;
+  --color-sage-100: #edf3e8;
+  --color-canvas: #f4f7ef;
   --color-gold-500: #b8924a;
-  --color-gold-400: #c9a45c;
 }
 
 @layer base {
@@ -22,6 +22,8 @@
   }
 
   body {
+    background-color: #f4f7ef;
+    color: #0e2918;
     line-height: 1.6;
   }
 

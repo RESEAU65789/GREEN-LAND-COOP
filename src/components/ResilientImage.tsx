@@ -23,17 +23,17 @@ export function ResilientImage({
       <div
         role="img"
         aria-label={alt}
-        className={`relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0E2F23] via-[#164433] to-[#1E5E42] p-6 text-center ${className}`}
+        className={`relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0E3F1E] via-[#165229] to-[#498E22] p-6 text-center ${className}`}
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-20"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 20% 20%, #86CFA0 0%, transparent 45%), radial-gradient(circle at 80% 80%, #B8924A 0%, transparent 40%)',
+              'radial-gradient(circle at 20% 20%, #CBE86B 0%, transparent 45%), radial-gradient(circle at 80% 80%, #59A92C 0%, transparent 40%)',
           }}
         />
-        <Sprout className="relative mb-3 h-8 w-8 text-[#D6EBD9]" strokeWidth={1.5} />
+        <Sprout className="relative mb-3 h-8 w-8 text-[#EDF3E8]" strokeWidth={1.5} />
         <span className="relative font-display text-lg font-medium text-white">{fallbackTitle}</span>
       </div>
     );

@@ -13,7 +13,7 @@ interface FarmerDuoFrameProps {
 export function FarmerDuoFrame({ className = '', compact = false }: FarmerDuoFrameProps) {
   return (
     <div
-      className={`relative overflow-hidden bg-[#0E2F23] ${className}`}
+      className={`relative overflow-hidden bg-[#0E3F1E] ${className}`}
     >
       {/* Sweeping African plantation backdrop behind the two farmers */}
       <ResilientImage
@@ -24,7 +24,7 @@ export function FarmerDuoFrame({ className = '', compact = false }: FarmerDuoFra
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081C14]/85 via-[#0E2F23]/20 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082312]/85 via-[#0E3F1E]/20 to-transparent"
       />
 
       {/* Paired side-by-side duo ("collés à deux") with feathered center seam & soft outer integration */}
@@ -68,7 +68,7 @@ export function FarmerDuoFrame({ className = '', compact = false }: FarmerDuoFra
         {/* Subtle bottom vignette integrating both portraits cleanly into the frame */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#081C14]/85 via-[#081C14]/35 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#082312]/85 via-[#082312]/35 to-transparent"
         />
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { ArrowRight, Minus, Plus } from 'lucide-react';
 import { BRAND_NAME, BRAND_SHORT_NAME, CONTACT_INFO } from '../data/greenlandContent';
 
 interface FaqItem {
@@ -40,16 +40,16 @@ export function FaqSection({ onAskQuestion }: FaqSectionProps) {
   const [openId, setOpenId] = useState<string>(FAQ_ITEMS[0].id);
 
   return (
-    <section className="border-t border-[#0E2F23]/10 bg-white py-20 sm:py-24">
+    <section className="border-t border-[#0E3F1E]/10 bg-white py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
           {/* Left editorial intro */}
           <div className="lg:col-span-5">
-            <p className="text-xs font-semibold tracking-wider text-[#1E5E42] uppercase">
+            <p className="text-xs font-semibold tracking-wider text-[#59A92C] uppercase">
               Questions fréquentes
             </p>
             <h2
-              className="mt-3 font-display text-balance font-semibold tracking-tight text-[#0E2F23]"
+              className="mt-3 font-display text-balance font-bold tracking-tight text-[#0E3F1E]"
               style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.5rem)', lineHeight: 1.15 }}
             >
               Vous avez des questions ? Nous vous répondons en toute transparence.
@@ -62,33 +62,43 @@ export function FaqSection({ onAskQuestion }: FaqSectionProps) {
             <button
               type="button"
               onClick={onAskQuestion}
-              className="mt-7 inline-flex min-h-11 items-center rounded-lg border border-[#0E2F23]/20 bg-[#F6F7F3] px-5 py-2.5 text-sm font-semibold text-[#0E2F23] transition-colors hover:border-[#0E2F23] hover:bg-[#EDF2EC]"
+              className="group mt-7 inline-flex min-h-11 items-center gap-3 rounded-xl bg-[#59A92C] py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white transition-colors hover:bg-[#498E22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E]"
             >
-              Poser une autre question
+              <span>Poser une autre question</span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0E3F1E] text-white transition-transform duration-150 group-hover:translate-x-0.5">
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </span>
             </button>
           </div>
 
-          {/* Right accordion list */}
-          <div className="divide-y divide-[#0E2F23]/12 border-y border-[#0E2F23]/12 lg:col-span-7">
+          {/* Right accordion list with rounded Agrigo cards */}
+          <div className="space-y-3 lg:col-span-7">
             {FAQ_ITEMS.map((item) => {
               const isOpen = openId === item.id;
               return (
-                <div key={item.id} className="py-5 sm:py-6">
+                <div
+                  key={item.id}
+                  className={`rounded-2xl border p-5 transition-colors sm:p-6 ${
+                    isOpen
+                      ? 'border-[#59A92C]/40 bg-[#F4F7EF]'
+                      : 'border-[#0E3F1E]/10 bg-white hover:border-[#0E3F1E]/25'
+                  }`}
+                >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenId(isOpen ? '' : item.id)}
-                    className="flex w-full items-center justify-between gap-4 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E5E42]"
+                    className="flex w-full items-center justify-between gap-4 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C]"
                   >
-                    <span className="font-display text-lg font-semibold text-[#0E2F23] sm:text-xl">
+                    <span className="font-display text-lg font-bold text-[#0E3F1E] sm:text-xl">
                       {item.question}
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 ${
                         isOpen
-                          ? 'border-[#0E2F23] bg-[#0E2F23] text-white'
-                          : 'border-[#0E2F23]/20 bg-[#F6F7F3] text-[#0E2F23]'
+                          ? 'bg-[#59A92C] text-white'
+                          : 'bg-[#EDF3E8] text-[#0E3F1E]'
                       }`}
                     >
                       {isOpen ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
