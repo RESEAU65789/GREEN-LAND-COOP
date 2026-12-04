@@ -61,6 +61,11 @@ export function Footer() {
                 </a>
               </li>
               <li>
+                <a href="#galerie" className="transition-colors hover:text-[#0E3F1E]">
+                  Galerie photographique
+                </a>
+              </li>
+              <li>
                 <a href="#contact" className="transition-colors hover:text-[#0E3F1E]">
                   Contact & informations
                 </a>

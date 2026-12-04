@@ -44,7 +44,6 @@ export interface HeroSlide {
   ctaTarget: HeroSectionTarget;
   isCharityFeatured?: boolean;
   showCenterLogo?: boolean;
-  framedCard?: boolean;
 }
 
 export const BRAND_NAME = 'GREEN HAND COOP CA';
@@ -77,7 +76,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     subtitle: '« Partager nos réussites avec la jeunesse sur le terrain. »',
     description:
       'Des dons et des moments de partage directement en salle de classe pour soutenir les écoliers et encourager leur parcours scolaire.',
-    image: '/assets/aistudio/Enfants_africains_avec_sacs_cadeaux_en_classe_f1aa27ab.png',
+    image: '/assets/aistudio/IMG-20261120-WA0066.pnggdjjs.png',
     alt: 'Représentante Green Hand COOP CA souriante avec des élèves tenant leurs sacs cadeaux en salle de classe',
     orientation: 'landscape',
     objectPosition: 'object-[78%_22%]',
@@ -93,11 +92,26 @@ export const HERO_SLIDES: HeroSlide[] = [
     subtitle: '« Aux côtés des producteurs pour des cultures de qualité. »',
     description:
       'Culture et récolte de matières premières saines issues de nos terroirs, sélectionnées avec exigence pour nourrir durablement.',
-    image: '/assets/hd/mais_recolte_hd.jpg',
-    alt: 'Producteur souriant portant un chapeau de paille et un panier rempli d’épis de maïs dorés au cœur de la parcelle',
+    image: '/assets/hd/agricultrice_recolte_hd.jpg',
+    alt: 'Agricultrice souriante portant un chapeau et une salopette verte prenant soin des jeunes cultures au cœur du champ',
     orientation: 'landscape',
-    objectPosition: 'object-[70%_20%]',
+    objectPosition: 'object-[68%_18%]',
     ctaLabel: 'Découvrir notre mission',
+    ctaTarget: 'apropos',
+  },
+  {
+    id: 'producteur-mais-panier',
+    kickerParts: ['Maïs & terroirs', 'Proximité rurale', 'Qualité'],
+    title: 'Le fruit du travail',
+    accentWord: 'sur le terrain',
+    subtitle: '« Des récoltes dorées sélectionnées à la main avec fierté. »',
+    description:
+      'Accompagnement des récoltes de maïs et des producteurs locaux pour garantir des matières premières authentiques et généreuses.',
+    image: '/src/assets/images/farmer_corn_wide_hd_1796399027315.jpg',
+    alt: 'Producteur souriant en chapeau de paille tenant un panier tressé rempli d’épis de maïs jaunes au cœur du champ verdoyant',
+    orientation: 'landscape',
+    objectPosition: 'object-[62%_45%]',
+    ctaLabel: 'Découvrir notre coopérative',
     ctaTarget: 'apropos',
   },
   {
@@ -124,46 +138,12 @@ export const HERO_SLIDES: HeroSlide[] = [
     subtitle: '« Développer des filières complémentaires au service de l’alimentation. »',
     description:
       'Suivi attentif de l’aviculture et des activités de production rurale dans le respect du bien-être et de la qualité.',
-    image: '/assets/hd/elevage_volailles_hd.jpg',
-    alt: 'Poules rousses élevées en plein air dans le cadre des activités agricoles et d’élevage diversifiées',
+    image: '/assets/hd/elevage_poules_prairie_hd.jpg',
+    alt: 'Poules rousses élevées en plein air dans une prairie verdoyante baignée de lumière dorée',
     orientation: 'landscape',
-    objectPosition: 'object-center',
+    objectPosition: 'object-[60%_55%]',
     ctaLabel: 'Découvrir la coopérative',
     ctaTarget: 'apropos',
-    framedCard: true,
-  },
-  {
-    id: 'travail-terrain-arachides',
-    kickerParts: ['Travail de terrain', 'Cultures vivrières', 'Engagement'],
-    title: 'L’énergie de',
-    accentWord: 'nos exploitations',
-    subtitle: '« Du champ jusqu’à la valorisation et la transformation. »',
-    description:
-      'Récolte quotidienne des arachides et cultures maraîchères pour alimenter des chaînes de valeur locales solides et responsables.',
-    image: '/assets/hd/travail_terrain_arachides_hd.jpg',
-    alt: 'Jeune travailleur agricole poussant une brouette chargée d’arachides et de feuilles fraîches sur une parcelle verdoyante',
-    orientation: 'portrait',
-    objectPosition: 'object-[center_12%]',
-    ctaLabel: 'Voir nos gammes',
-    ctaTarget: 'epices',
-    framedCard: true,
-  },
-  {
-    id: 'equipe-terrain-ecoles',
-    kickerParts: ['Actions sociales', 'Proximité', 'Œuvre caritative'],
-    title: 'Nos équipes au cœur',
-    accentWord: 'des écoles',
-    subtitle: '« Être présents là où la solidarité prend tout son sens. »',
-    description:
-      'Nos représentantes se mobilisent régulièrement lors de visites scolaires et de rencontres humaines pour porter nos valeurs.',
-    image: '/assets/aistudio/photo_1_HD_ed7f0010.jpg',
-    alt: 'Membres de l’équipe Green Hand COOP CA portant des casquettes blanches lors d’une visite solidaire en milieu scolaire',
-    orientation: 'portrait',
-    objectPosition: 'object-[center_10%]',
-    ctaLabel: 'Voir nos actions solidaires',
-    ctaTarget: 'solidarite',
-    isCharityFeatured: true,
-    framedCard: true,
   },
   {
     id: 'jeunes-pousses-avenir',
@@ -176,10 +156,9 @@ export const HERO_SLIDES: HeroSlide[] = [
     image: '/assets/hd/jeunes_pousses_hd.jpg',
     alt: 'Jeune pousse verte baignée de lumière dorée du matin s’épanouissant dans une terre fertile en sillons cultivés',
     orientation: 'portrait',
-    objectPosition: 'object-[center_55%]',
+    objectPosition: 'object-[center_58%]',
     ctaLabel: 'Nous contacter',
     ctaTarget: 'contact',
-    framedCard: true,
   },
 ];
 
@@ -257,18 +236,10 @@ export const SPICE_JARS: SpiceJar[] = [
 
 export const CHARITY_PHOTOS: CharityPhoto[] = [
   {
-    id: 'charity-team',
-    title: 'Équipe Green Hand sur le terrain',
-    caption: 'Présence de nos représentantes auprès des écoles.',
-    image: '/assets/aistudio/photo_1_HD_ed7f0010.jpg',
-    alt: 'Membres de l’équipe Green Hand COOP CA portant des casquettes blanches lors d’une visite scolaire',
-    objectPosition: 'object-[center_12%]',
-  },
-  {
     id: 'charity-classroom',
     title: 'Partage en salle de classe',
     caption: 'Remise de présents auprès des élèves en classe.',
-    image: '/assets/aistudio/Enfants_africains_avec_sacs_cadeaux_en_classe_f1aa27ab.png',
+    image: '/assets/aistudio/IMG-20261120-WA0066.pnggdjjs.png',
     alt: 'Représentante Green Hand COOP CA souriante avec des élèves tenant leurs sacs cadeaux en classe',
     objectPosition: 'object-[center_20%]',
   },

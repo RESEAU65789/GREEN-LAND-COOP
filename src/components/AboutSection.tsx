@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { ArrowRight, Award, Factory, HeartHandshake, Sprout } from 'lucide-react';
 import { ABOUT_PILLARS, BRAND_SHORT_NAME } from '../data/greenlandContent';
+import { BotanicalStemAccent } from './BotanicalStemAccent';
 
 const PILLAR_ICONS = [Sprout, Factory, Award, HeartHandshake];
 
@@ -33,6 +34,7 @@ export function AboutSection({ onDiscoverSpices }: AboutSectionProps) {
             >
               Une coopérative agroalimentaire engagée pour une agriculture porteuse de valeur
             </h2>
+            <BotanicalStemAccent variant="light" className="mt-3" />
             <p className="mt-4 text-sm leading-relaxed text-[#1E3F2B] sm:text-base">
               Fondée pour révéler le potentiel de nos terres,{' '}
               <strong className="font-semibold text-[#0E3F1E]">{BRAND_SHORT_NAME}</strong> est une
@@ -70,25 +72,30 @@ export function AboutSection({ onDiscoverSpices }: AboutSectionProps) {
                   key={pillar.number}
                   initial={{ opacity: 0, y: 24, scale: 0.97 }}
                   whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  whileHover={{ y: -4 }}
+                  whileHover={{ y: -5 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
-                  className="rounded-2xl border border-[#0E3F1E]/15 bg-[#F4F8EF] p-6 shadow-xs transition-colors duration-200 hover:border-[#59A92C]/55 hover:bg-[#EAF3E2]"
+                  tabIndex={0}
+                  className="group relative overflow-hidden rounded-2xl border border-[#0E3F1E]/15 bg-[#F4F8EF] p-6 shadow-xs transition-all duration-200 hover:border-[#59A92C]/65 hover:bg-[#EAF3E2] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#59A92C]"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#59A92C] to-[#0E3F1E] text-white shadow-xs">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#59A92C] to-[#0E3F1E] text-white shadow-xs transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="font-display text-xs font-bold text-[#3A7D23] tabular-nums">
+                    <span className="font-display text-xs font-bold text-[#3A7D23] tabular-nums transition-colors group-hover:text-[#0E3F1E]">
                       {pillar.number}
                     </span>
                   </div>
                   <h3 className="mt-4 font-display text-lg font-bold text-[#0E3F1E]">
                     {pillar.title}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#2C473A]">
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#2C473A] transition-all duration-300 sm:opacity-75 sm:translate-y-0.5 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
                     {pillar.description}
                   </p>
+                  <div
+                    aria-hidden="true"
+                    className="mt-4 h-[2px] w-14 origin-left scale-x-25 bg-gradient-to-r from-[#59A92C] to-[#0E3F1E] transition-transform duration-300 group-hover:scale-x-100 group-focus-visible:scale-x-100"
+                  />
                 </motion.div>
               );
             })}

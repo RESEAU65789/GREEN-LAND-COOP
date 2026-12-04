@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Expand, X } from 'lucide-react';
 import { SPICE_JARS, type SpiceJar } from '../data/greenlandContent';
+import { BotanicalStemAccent } from './BotanicalStemAccent';
 import { ResilientImage } from './ResilientImage';
 
 interface SpicesSpecialSectionProps {
@@ -25,6 +26,15 @@ export function SpicesSpecialSection({ onSelectSpiceForInquiry }: SpicesSpecialS
     activeJarFilter === 'all'
       ? SPICE_JARS
       : SPICE_JARS.filter((jar) => jar.id === activeJarFilter);
+
+  useEffect(() => {
+    if (!zoomedJar) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoomedJar(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomedJar]);
 
   return (
     <section
@@ -50,6 +60,7 @@ export function SpicesSpecialSection({ onSelectSpiceForInquiry }: SpicesSpecialS
             >
               Poulet Prestige, Poisson Royal et Boeuf Soleil
             </h2>
+            <BotanicalStemAccent variant="dark" className="mt-3" />
             <p className="mt-3 text-sm leading-relaxed text-[#EDF3E8]/85 sm:text-base">
               Nos trois bocaux transparents de 80 g, avec leurs compositions exactes pour vos
               cuissons.
@@ -176,18 +187,27 @@ export function SpicesSpecialSection({ onSelectSpiceForInquiry }: SpicesSpecialS
       </div>
 
       {/* Full-size Spice Jar Lightbox */}
-      {zoomedJar && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="spice-zoom-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#082312]/85 p-4 backdrop-blur-sm"
-          onClick={() => setZoomedJar(null)}
-        >
-          <div
-            className="relative grid max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-white/15 bg-[#F4F7EF] text-[#0E3F1E] shadow-2xl md:grid-cols-12"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {zoomedJar && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="spice-zoom-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#041409]/88 p-4 backdrop-blur-md"
+            onClick={() => setZoomedJar(null)}
           >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+              className="relative grid max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-white/15 bg-[#F4F7EF] text-[#0E3F1E] shadow-2xl md:grid-cols-12"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="relative aspect-square bg-[#0A4F13] md:col-span-6">
               <ResilientImage
                 src={zoomedJar.image}
@@ -265,9 +285,10 @@ export function SpicesSpecialSection({ onSelectSpiceForInquiry }: SpicesSpecialS
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

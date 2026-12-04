@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Expand, GraduationCap, HeartHandshake, Users, X } from 'lucide-react';
 import { CHARITY_PHOTOS, type CharityPhoto } from '../data/greenlandContent';
+import { BotanicalStemAccent } from './BotanicalStemAccent';
 import { ResilientImage } from './ResilientImage';
 
 interface CharitySectionProps {
@@ -11,17 +12,27 @@ interface CharitySectionProps {
 export function CharitySection({ onContactSupport }: CharitySectionProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<CharityPhoto | null>(null);
 
-  const teamPortrait = CHARITY_PHOTOS[0];
-  const classroomWide = CHARITY_PHOTOS[1];
-  const courtyardWide = CHARITY_PHOTOS[2];
+  const navigateLightbox = useCallback(
+    (direction: -1 | 1) => {
+      if (!selectedPhoto) return;
+      const idx = CHARITY_PHOTOS.findIndex((p) => p.id === selectedPhoto.id);
+      if (idx === -1) return;
+      const nextIdx = (idx + direction + CHARITY_PHOTOS.length) % CHARITY_PHOTOS.length;
+      setSelectedPhoto(CHARITY_PHOTOS[nextIdx]);
+    },
+    [selectedPhoto],
+  );
 
-  const navigateLightbox = (direction: -1 | 1) => {
+  useEffect(() => {
     if (!selectedPhoto) return;
-    const idx = CHARITY_PHOTOS.findIndex((p) => p.id === selectedPhoto.id);
-    if (idx === -1) return;
-    const nextIdx = (idx + direction + CHARITY_PHOTOS.length) % CHARITY_PHOTOS.length;
-    setSelectedPhoto(CHARITY_PHOTOS[nextIdx]);
-  };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedPhoto(null);
+      else if (e.key === 'ArrowRight') navigateLightbox(1);
+      else if (e.key === 'ArrowLeft') navigateLightbox(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedPhoto, navigateLightbox]);
 
   return (
     <section
@@ -47,6 +58,7 @@ export function CharitySection({ onContactSupport }: CharitySectionProps) {
             >
               Green Hand COOP CA engagée auprès des écoles
             </h2>
+            <BotanicalStemAccent variant="light" className="mt-3" />
             <p className="mt-4 text-sm leading-relaxed text-[#1E3F2B] sm:text-base">
               Notre coopérative mène des actions caritatives sur le terrain pour accompagner les
               établissements scolaires et soutenir les élèves.
@@ -97,103 +109,75 @@ export function CharitySection({ onContactSupport }: CharitySectionProps) {
             </div>
           </motion.div>
 
-          {/* Right column: Proportional 3-photo school charity collage (portrait left + 2 landscapes stacked right) */}
+          {/* Right column: Proportional 2-photo school charity showcase */}
           <motion.div
             initial={{ opacity: 0, y: 28, scale: 0.98 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className="grid gap-4 sm:grid-cols-12 lg:col-span-7"
+            className="grid gap-5 lg:col-span-7"
           >
-            {/* Left tall portrait frame for photo_1_HD */}
-            <button
-              type="button"
-              onClick={() => setSelectedPhoto(teamPortrait)}
-              className="group relative overflow-hidden rounded-3xl border border-[#0E3F1E]/10 bg-[#0E3F1E] text-left shadow-sm sm:col-span-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C]"
-            >
-              <div className="aspect-[3/4] h-full w-full sm:aspect-auto sm:min-h-[430px]">
-                <ResilientImage
-                  src={teamPortrait.image}
-                  alt={teamPortrait.alt}
-                  fallbackTitle={teamPortrait.title}
-                  className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] ${
-                    teamPortrait.objectPosition ?? 'object-top'
-                  }`}
-                />
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#082312]/90 via-[#082312]/35 to-transparent"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/90 text-[#0E3F1E] opacity-0 shadow-xs transition-opacity group-hover:opacity-100"
+            {CHARITY_PHOTOS.map((photo) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => setSelectedPhoto(photo)}
+                className="group relative overflow-hidden rounded-3xl border border-[#0E3F1E]/10 bg-[#0E3F1E] text-left shadow-sm transition-shadow duration-200 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C]"
               >
-                <Expand className="h-4 w-4" />
-              </span>
-              <div className="absolute inset-x-4 bottom-4">
-                <p className="font-display text-sm font-bold text-white">{teamPortrait.title}</p>
-                <p className="mt-0.5 text-xs text-[#EDF3E8]/85 line-clamp-2">
-                  {teamPortrait.caption}
-                </p>
-              </div>
-            </button>
-
-            {/* Right column: Two stacked 16:10 landscape frames */}
-            <div className="grid gap-4 sm:col-span-7">
-              {[classroomWide, courtyardWide].map((photo) => (
-                <button
-                  key={photo.id}
-                  type="button"
-                  onClick={() => setSelectedPhoto(photo)}
-                  className="group relative overflow-hidden rounded-3xl border border-[#0E3F1E]/10 bg-[#0E3F1E] text-left shadow-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C]"
-                >
-                  <div className="aspect-[16/10] w-full">
-                    <ResilientImage
-                      src={photo.image}
-                      alt={photo.alt}
-                      fallbackTitle={photo.title}
-                      className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] ${
-                        photo.objectPosition ?? 'object-center'
-                      }`}
-                    />
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#082312]/90 via-[#082312]/30 to-transparent"
+                <div className="aspect-[16/9] w-full">
+                  <ResilientImage
+                    src={photo.image}
+                    alt={photo.alt}
+                    fallbackTitle={photo.title}
+                    className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] ${
+                      photo.objectPosition ?? 'object-center'
+                    }`}
                   />
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/90 text-[#0E3F1E] opacity-0 shadow-xs transition-opacity group-hover:opacity-100"
-                  >
-                    <Expand className="h-4 w-4" />
-                  </span>
-                  <div className="absolute inset-x-4 bottom-3.5">
-                    <p className="font-display text-sm font-bold text-white sm:text-base">
-                      {photo.title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#EDF3E8]/85">{photo.caption}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#082312]/90 via-[#082312]/35 to-transparent"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/90 text-[#0E3F1E] opacity-0 shadow-xs transition-opacity group-hover:opacity-100"
+                >
+                  <Expand className="h-4 w-4" />
+                </span>
+                <div className="absolute inset-x-5 bottom-4">
+                  <p className="font-display text-base font-bold text-white sm:text-lg">
+                    {photo.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#EDF3E8]/90 sm:text-sm">{photo.caption}</p>
+                </div>
+              </button>
+            ))}
           </motion.div>
         </div>
       </div>
 
       {/* Charity Lightbox Modal */}
-      {selectedPhoto && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="charity-lightbox-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#082312]/85 p-4 backdrop-blur-sm"
-          onClick={() => setSelectedPhoto(null)}
-        >
-          <div
-            className="relative w-full max-w-4xl overflow-hidden rounded-3xl border border-white/15 bg-[#0E3F1E] text-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {selectedPhoto && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="charity-lightbox-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#041409]/88 p-4 backdrop-blur-md"
+            onClick={() => setSelectedPhoto(null)}
           >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+              className="relative w-full max-w-4xl overflow-hidden rounded-3xl border border-white/15 bg-[#0E3F1E] text-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="relative flex max-h-[70vh] w-full items-center justify-center bg-[#082312]">
               <ResilientImage
                 src={selectedPhoto.image}
@@ -244,9 +228,10 @@ export function CharitySection({ onContactSupport }: CharitySectionProps) {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

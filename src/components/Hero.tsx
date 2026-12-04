@@ -102,44 +102,20 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="absolute inset-0"
             >
-              {activeSlide.orientation === 'landscape' ? (
-                <motion.div
-                  initial={{ scale: 1 }}
-                  animate={{ scale: shouldReduceMotion ? 1 : 1.05 }}
-                  transition={{ duration: SLIDE_DURATION_MS / 1000, ease: 'linear' }}
-                  className="h-full w-full"
-                >
-                  <ResilientImage
-                    src={activeSlide.image}
-                    alt={activeSlide.alt}
-                    className={`h-full w-full object-cover ${activeSlide.objectPosition}`}
-                    fallbackTitle={BRAND_NAME}
-                    priority
-                  />
-                </motion.div>
-              ) : (
-                <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#061F0E] px-6 py-3">
-                  <img
-                    src={activeSlide.image}
-                    alt=""
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-xl"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[#061F0E]/55"
-                  />
-                  <div className="relative z-10 aspect-[3/4] h-full overflow-hidden rounded-xl border border-white/20 shadow-2xl">
-                    <ResilientImage
-                      src={activeSlide.image}
-                      alt={activeSlide.alt}
-                      className={`h-full w-full object-cover ${activeSlide.objectPosition}`}
-                      fallbackTitle={BRAND_NAME}
-                      priority
-                    />
-                  </div>
-                </div>
-              )}
+              <motion.div
+                initial={{ scale: 1 }}
+                animate={{ scale: shouldReduceMotion ? 1 : 1.05 }}
+                transition={{ duration: SLIDE_DURATION_MS / 1000, ease: 'linear' }}
+                className="h-full w-full"
+              >
+                <ResilientImage
+                  src={activeSlide.image}
+                  alt={activeSlide.alt}
+                  className={`h-full w-full object-cover ${activeSlide.objectPosition}`}
+                  fallbackTitle={BRAND_NAME}
+                  priority
+                />
+              </motion.div>
             </motion.div>
           </AnimatePresence>
 
@@ -316,43 +292,31 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
               className="absolute inset-0"
             >
-              {activeSlide.orientation === 'landscape' && !activeSlide.framedCard ? (
-                <motion.div
-                  initial={{ scale: 1 }}
-                  animate={{ scale: shouldReduceMotion ? 1 : 1.06 }}
-                  transition={{ duration: SLIDE_DURATION_MS / 1000, ease: 'linear' }}
-                  className="h-full w-full"
-                >
-                  <ResilientImage
-                    src={activeSlide.image}
-                    alt={activeSlide.alt}
-                    className={`h-full w-full object-cover ${activeSlide.objectPosition}`}
-                    fallbackTitle={BRAND_NAME}
-                    priority
-                  />
-                </motion.div>
-              ) : (
-                /* Atmospheric emerald backdrop for framed showcase slides so every detail stays tack-sharp */
-                <div className="relative h-full w-full bg-[#061F0E]">
-                  <img
-                    src={activeSlide.image}
-                    alt=""
-                    aria-hidden="true"
-                    className="h-full w-full scale-110 object-cover opacity-35 blur-2xl"
-                  />
-                </div>
-              )}
+              <motion.div
+                initial={{ scale: 1 }}
+                animate={{ scale: shouldReduceMotion ? 1 : 1.06 }}
+                transition={{ duration: SLIDE_DURATION_MS / 1000, ease: 'linear' }}
+                className="h-full w-full"
+              >
+                <ResilientImage
+                  src={activeSlide.image}
+                  alt={activeSlide.alt}
+                  className={`h-full w-full object-cover ${activeSlide.objectPosition}`}
+                  fallbackTitle={BRAND_NAME}
+                  priority
+                />
+              </motion.div>
             </motion.div>
           </AnimatePresence>
 
-          {/* Layered contrast scrims ensuring readable copy across bright & shadowed photography */}
+          {/* Layered contrast scrims ensuring readable copy across all full-bleed slides */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#061F0E]/94 via-[#0B3418]/74 via-44% to-[#061F0E]/15"
+            className="absolute inset-0 bg-gradient-to-r from-[#061F0E]/94 via-[#0B3418]/70 via-40% to-[#061F0E]/12"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#082411]/92 via-[#0E3F1E]/25 via-32% to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#082411]/88 via-[#0E3F1E]/22 via-30% to-transparent"
           />
 
           {/* Subtle botanical concentric rings */}
@@ -453,7 +417,7 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
               </AnimatePresence>
             </div>
 
-            {/* Center & Right area: Mist logo on flagship slide, framed portrait card on portrait slides, or open stage on landscape photos */}
+            {/* Center & Right area: Mist logo on flagship slide, unobstructed full-bleed background on all other slides */}
             <div className="lg:col-span-7">
               <AnimatePresence mode="wait">
                 {activeSlide.showCenterLogo ? (
@@ -485,42 +449,6 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
                       </div>
                     </div>
                     <div aria-hidden="true" className="lg:col-span-4" />
-                  </motion.div>
-                ) : activeSlide.framedCard || activeSlide.orientation === 'portrait' ? (
-                  <motion.div
-                    key={`framed-card-${activeSlide.id}`}
-                    initial={{ opacity: 0, x: 24, scale: 0.97 }}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: -16, scale: 0.98 }}
-                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex justify-end"
-                  >
-                    <div
-                      className={`relative w-full overflow-hidden rounded-2xl border border-white/25 bg-[#061F0E] shadow-[0_24px_60px_rgba(4,20,9,0.65)] ${
-                        activeSlide.orientation === 'landscape'
-                          ? 'aspect-[16/10] max-w-[560px] xl:max-w-[620px]'
-                          : 'aspect-[3/4] max-w-[360px] xl:max-w-[400px]'
-                      }`}
-                    >
-                      <motion.div
-                        initial={{ scale: 1 }}
-                        animate={{ scale: shouldReduceMotion ? 1 : 1.04 }}
-                        transition={{ duration: SLIDE_DURATION_MS / 1000, ease: 'linear' }}
-                        className="h-full w-full"
-                      >
-                        <ResilientImage
-                          src={activeSlide.image}
-                          alt={activeSlide.alt}
-                          className={`h-full w-full object-cover ${activeSlide.objectPosition}`}
-                          fallbackTitle={BRAND_NAME}
-                          priority
-                        />
-                      </motion.div>
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#061F0E]/75 via-transparent to-transparent"
-                      />
-                    </div>
                   </motion.div>
                 ) : (
                   <div aria-hidden="true" className="min-h-[320px]" />

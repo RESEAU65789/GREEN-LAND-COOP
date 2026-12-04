@@ -7,15 +7,17 @@ interface NavbarProps {
 }
 
 const NAV_LINKS = [
-  { href: '#apropos', label: 'À propos' },
-  { href: '#epices', label: 'Épices' },
-  { href: '#solidarite', label: 'Solidarité' },
-  { href: '#contact', label: 'Contact' },
+  { href: '#apropos', id: 'apropos', label: 'À propos' },
+  { href: '#epices', id: 'epices', label: 'Épices' },
+  { href: '#solidarite', id: 'solidarite', label: 'Solidarité' },
+  { href: '#galerie', id: 'galerie', label: 'Galerie' },
+  { href: '#contact', id: 'contact', label: 'Contact' },
 ];
 
 export function Navbar({ onNavigateContact }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('accueil');
 
   useEffect(() => {
     const onScroll = () => {
@@ -24,6 +26,31 @@ export function Navbar({ onNavigateContact }: NavbarProps) {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const sectionIds = ['accueil', 'apropos', 'epices', 'solidarite', 'galerie', 'contact'];
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visibleEntry = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+
+        if (visibleEntry?.target?.id) {
+          setActiveSection(visibleEntry.target.id);
+        }
+      },
+      { rootMargin: '-32% 0px -48% 0px', threshold: [0.1, 0.25, 0.5] },
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
   }, []);
 
   const handleMobileLinkClick = () => {
@@ -64,19 +91,26 @@ export function Navbar({ onNavigateContact }: NavbarProps) {
           aria-label="Navigation principale"
           className="hidden items-center gap-7 lg:flex"
         >
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="group relative py-1 text-sm font-semibold text-[#0E3F1E] whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#498E22] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C]"
-            >
-              {link.label}
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-gradient-to-r from-[#59A92C] to-[#0E3F1E] transition-transform duration-200 group-hover:scale-x-100"
-              />
-            </a>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isActive = activeSection === link.id;
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                className={`group relative py-1 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C] ${
+                  isActive ? 'text-[#3A7D23]' : 'text-[#0E3F1E] hover:text-[#498E22]'
+                }`}
+              >
+                {link.label}
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 bottom-0 h-[2px] origin-left bg-gradient-to-r from-[#59A92C] to-[#0E3F1E] transition-transform duration-200 ${
+                    isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                  }`}
+                />
+              </a>
+            );
+          })}
         </nav>
 
         {/* Zone 3: Leaf-green to dark-forest gradient CTA button + mobile menu trigger */}
@@ -84,7 +118,7 @@ export function Navbar({ onNavigateContact }: NavbarProps) {
           <button
             type="button"
             onClick={onNavigateContact}
-            className="group hidden min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3B7E23] to-[#0E3F1E] py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white whitespace-nowrap shrink-0 shadow-sm transition-all duration-200 hover:from-[#65BC34] hover:via-[#438D26] hover:to-[#134F27] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E] sm:inline-flex"
+            className="group hidden min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3B7E23] to-[#0E3F1E] py-1.5 pr-1.5 pl-4 text-sm font-semibold text-white whitespace-nowrap shrink-0 shadow-sm transition-all duration-200 hover:from-[#65BC34] hover:via-[#438D26] hover:to-[#134F27] hover:shadow-md active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E] sm:inline-flex"
           >
             <span>Nous contacter</span>
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#082312]/90 text-white transition-transform duration-150 group-hover:translate-x-0.5">
