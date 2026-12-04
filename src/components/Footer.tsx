@@ -2,7 +2,7 @@ import { BRAND_LOGO, BRAND_NAME, BRAND_SHORT_NAME, CONTACT_INFO } from '../data/
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#0E3F1E]/12 bg-[#EDF3E8] text-[#0E3F1E]">
+    <footer className="border-t border-[#0E3F1E]/15 bg-gradient-to-b from-[#E3EEDD] to-[#D8E7CE] text-[#0E3F1E]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           {/* Brand column with transparent logo + dark forest-green brand title */}
@@ -51,39 +51,24 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#activites" className="transition-colors hover:text-[#0E3F1E]">
-                  Nos activités
+                <a href="#epices" className="transition-colors hover:text-[#0E3F1E]">
+                  Nos épices en bocal (80 g)
                 </a>
               </li>
               <li>
-                <a href="#produits" className="transition-colors hover:text-[#0E3F1E]">
-                  Nos produits
+                <a href="#solidarite" className="transition-colors hover:text-[#0E3F1E]">
+                  Œuvres caritatives & écoles
                 </a>
               </li>
               <li>
-                <a href="#processus" className="transition-colors hover:text-[#0E3F1E]">
-                  Processus de transformation
-                </a>
-              </li>
-              <li>
-                <a href="#engagement" className="transition-colors hover:text-[#0E3F1E]">
-                  Notre engagement qualité
-                </a>
-              </li>
-              <li>
-                <a href="#galerie" className="transition-colors hover:text-[#0E3F1E]">
-                  Galerie visuelle
-                </a>
-              </li>
-              <li>
-                <a href="#perspectives" className="transition-colors hover:text-[#0E3F1E]">
-                  Perspectives de développement
+                <a href="#contact" className="transition-colors hover:text-[#0E3F1E]">
+                  Contact & informations
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Product ranges & contact */}
+          {/* Contact info */}
           <div className="md:col-span-4">
             <p className="text-xs font-semibold tracking-wider text-[#59A92C] uppercase">
               Coordonnées
@@ -113,8 +98,7 @@ export function Footer() {
                 ))}
               </p>
               <p className="pt-2 text-xs leading-relaxed text-[#4B6659]">
-                Gammes : Manioc et produits dérivés · Épices pour poulets · Épices pour poissons ·
-                Autres préparations · Et bien d’autres produits à découvrir
+                Épices en bocal (80 g) : Poulet Prestige · Poisson Royal · Boeuf Soleil
               </p>
             </div>
           </div>

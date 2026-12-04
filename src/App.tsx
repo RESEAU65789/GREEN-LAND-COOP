@@ -1,16 +1,12 @@
 import { useState } from 'react';
 import { MotionConfig } from 'motion/react';
+import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { BotanicalMosaicStrip } from './components/BotanicalMosaicStrip';
 import { AboutSection } from './components/AboutSection';
-import { ActivitiesSection } from './components/ActivitiesSection';
-import { ProductsSection } from './components/ProductsSection';
-import { ProcessSection } from './components/ProcessSection';
-import { QualitySection } from './components/QualitySection';
-import { GallerySection } from './components/GallerySection';
-import { PerspectivesSection } from './components/PerspectivesSection';
-import { FaqSection } from './components/FaqSection';
+import { SpicesSpecialSection } from './components/SpicesSpecialSection';
+import { CharitySection } from './components/CharitySection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 
@@ -24,44 +20,36 @@ export default function App() {
     }
   };
 
-  const handleSelectProductForInquiry = (productTitle: string) => {
-    setSelectedInquiryTopic(productTitle);
+  const handleSelectSpiceForInquiry = (spiceTopic: string) => {
+    setSelectedInquiryTopic(spiceTopic);
     scrollToSection('contact');
   };
 
-  const handlePartnerContact = () => {
-    setSelectedInquiryTopic('Partenariat commercial ou industriel');
+  const handleCharityContact = () => {
+    setSelectedInquiryTopic('Actions solidaires et partenariats');
     scrollToSection('contact');
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F4F7EF] text-[#11241C]">
+      <div className="min-h-screen bg-[#EEF4E8] text-[#11241C]">
+        <ScrollProgressBar />
+
         <Navbar onNavigateContact={() => scrollToSection('contact')} />
 
         <main>
           <Hero
-            onDiscoverProducts={() => scrollToSection('produits')}
+            onNavigateSection={scrollToSection}
             onContactClick={() => scrollToSection('contact')}
           />
 
           <BotanicalMosaicStrip onNavigateSection={scrollToSection} />
 
-          <AboutSection />
+          <AboutSection onDiscoverSpices={() => scrollToSection('epices')} />
 
-          <ActivitiesSection onExploreProducts={() => scrollToSection('produits')} />
+          <SpicesSpecialSection onSelectSpiceForInquiry={handleSelectSpiceForInquiry} />
 
-          <ProductsSection onSelectProductForInquiry={handleSelectProductForInquiry} />
-
-          <ProcessSection />
-
-          <QualitySection />
-
-          <GallerySection onExploreProducts={() => scrollToSection('produits')} />
-
-          <PerspectivesSection onPartnerContact={handlePartnerContact} />
-
-          <FaqSection onAskQuestion={() => scrollToSection('contact')} />
+          <CharitySection onContactSupport={handleCharityContact} />
 
           <ContactSection preselectedTopic={selectedInquiryTopic} />
         </main>

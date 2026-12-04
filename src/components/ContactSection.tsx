@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { motion } from 'motion/react';
 import { ArrowRight, Check, Copy, Mail, Phone, Send } from 'lucide-react';
-import { CONTACT_INFO, PRODUCT_RANGES } from '../data/greenlandContent';
+import { CONTACT_INFO, SPICE_JARS } from '../data/greenlandContent';
 
 interface ContactSectionProps {
   preselectedTopic: string;
@@ -96,28 +97,42 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
   };
 
   return (
-    <section id="contact" className="border-t border-[#0E3F1E]/10 bg-[#F4F7EF] py-20 sm:py-28">
+    <section
+      id="contact"
+      className="bg-gradient-to-b from-[#0E3F1E] via-[#0B3318] to-[#082312] py-16 text-white sm:py-22"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wider text-[#59A92C] uppercase">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-2xl"
+        >
+          <p className="text-xs font-semibold tracking-wider text-[#CBE86B] uppercase">
             Contact & Informations
           </p>
           <h2
-            className="mt-3 font-display text-balance font-bold tracking-tight text-[#0E3F1E]"
-            style={{ fontSize: 'clamp(1.85rem, 3vw, 2.75rem)', lineHeight: 1.15 }}
+            className="mt-2.5 font-display text-balance font-bold tracking-tight text-white"
+            style={{ fontSize: 'clamp(1.8rem, 2.8vw, 2.55rem)', lineHeight: 1.15 }}
           >
             Échangez avec l’équipe Green Hand COOP CA
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-[#2C473A]">
-            Pour toute demande de renseignements sur nos activités, nos futures gammes ou une
-            perspective de partenariat, contactez-nous directement par e-mail ou via le formulaire
-            ci-dessous.
+          <p className="mt-3 text-sm leading-relaxed text-[#EDF3E8]/85 sm:text-base">
+            Contactez-nous par e-mail, téléphone ou via le formulaire pour toute demande
+            d’information ou de commande.
           </p>
-        </div>
+        </motion.div>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-stretch">
           {/* Left column: Coordinates & Direct Email CTA */}
-          <div className="flex flex-col justify-between rounded-3xl bg-[#0E3F1E] p-8 text-white shadow-sm sm:p-10 lg:col-span-5">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col justify-between rounded-3xl border border-[#59A92C]/30 bg-[#134A25] p-8 text-white shadow-lg sm:p-10 lg:col-span-5"
+          >
             <div>
               <h3 className="font-display text-2xl font-bold text-white">
                 Coordonnées de l’entreprise
@@ -193,21 +208,27 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                 href={`mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(
                   'Demande d’informations — GREEN HAND COOP CA'
                 )}`}
-                className="group inline-flex min-h-12 w-full items-center justify-between rounded-xl bg-[#59A92C] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white transition-colors hover:bg-[#498E22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="group inline-flex min-h-12 w-full items-center justify-between rounded-xl border border-white/15 bg-gradient-to-r from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:from-[#65BC34] hover:to-[#134F27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <span className="inline-flex items-center gap-2">
                   <Mail className="h-4 w-4" aria-hidden="true" />
                   <span>Contacter par e-mail</span>
                 </span>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#082312] text-white transition-transform duration-150 group-hover:translate-x-0.5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#082312]/90 text-white transition-transform duration-150 group-hover:translate-x-0.5">
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </span>
               </a>
             </div>
-          </div>
+          </motion.div>
 
           {/* Right column: Inquiry Form */}
-          <div className="rounded-3xl border border-[#0E3F1E]/10 bg-white p-8 shadow-xs sm:p-10 lg:col-span-7">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.55, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+            className="rounded-3xl border border-[#59A92C]/30 bg-[#EDF4E6] p-8 text-[#0E3F1E] shadow-lg sm:p-10 lg:col-span-7"
+          >
             <h3 className="font-display text-2xl font-bold text-[#0E3F1E]">
               Formulaire de demande d’informations
             </h3>
@@ -234,7 +255,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <a
                     href={buildMailtoHref(submittedData)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#59A92C] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#498E22]"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:from-[#65BC34] hover:to-[#134F27]"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
                     <span>Envoyer via votre messagerie</span>
@@ -278,7 +299,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                         if (errors.fullName) setErrors({ ...errors, fullName: undefined });
                       }}
                       placeholder="Votre nom et prénom"
-                      className={`mt-1.5 block min-h-11 w-full rounded-xl border bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                      className={`mt-1.5 block min-h-11 w-full rounded-xl border bg-[#E2EED9] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#4D6D59] focus:bg-[#F7FBF3] focus:outline-2 focus:outline-offset-0 ${
                         errors.fullName
                           ? 'border-red-600 focus:outline-red-600'
                           : 'border-[#0E3F1E]/15 focus:border-[#59A92C] focus:outline-[#59A92C]'
@@ -302,7 +323,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                       value={form.organization}
                       onChange={(e) => setForm({ ...form, organization: e.target.value })}
                       placeholder="Facultatif"
-                      className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#5B7568] focus:border-[#59A92C] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#59A92C]"
+                      className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#E2EED9] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#4D6D59] focus:border-[#59A92C] focus:bg-[#F7FBF3] focus:outline-2 focus:outline-offset-0 focus:outline-[#59A92C]"
                     />
                   </div>
                 </div>
@@ -325,7 +346,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                         if (errors.email) setErrors({ ...errors, email: undefined });
                       }}
                       placeholder="nom@exemple.com"
-                      className={`mt-1.5 block min-h-11 w-full rounded-xl border bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                      className={`mt-1.5 block min-h-11 w-full rounded-xl border bg-[#E2EED9] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#4D6D59] focus:bg-[#F7FBF3] focus:outline-2 focus:outline-offset-0 ${
                         errors.email
                           ? 'border-red-600 focus:outline-red-600'
                           : 'border-[#0E3F1E]/15 focus:border-[#59A92C] focus:outline-[#59A92C]'
@@ -347,16 +368,21 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                       id="contact-topic"
                       value={form.topic}
                       onChange={(e) => setForm({ ...form, topic: e.target.value })}
-                      className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] focus:border-[#59A92C] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#59A92C]"
+                      className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#E2EED9] px-3.5 py-2.5 text-sm text-[#0E3F1E] focus:border-[#59A92C] focus:bg-[#F7FBF3] focus:outline-2 focus:outline-offset-0 focus:outline-[#59A92C]"
                     >
                       <option value="Informations générales sur Green Hand COOP CA">
                         Informations générales sur Green Hand COOP CA
                       </option>
-                      {PRODUCT_RANGES.map((product) => (
-                        <option key={product.id} value={product.title}>
-                          {product.title}
-                        </option>
-                      ))}
+                      <optgroup label="Nos épices en bocal (80 g)">
+                        {SPICE_JARS.map((jar) => (
+                          <option key={jar.id} value={jar.inquiryTopic}>
+                            {jar.inquiryTopic}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <option value="Actions solidaires et partenariats">
+                        Actions solidaires et partenariats
+                      </option>
                       <option value="Partenariat commercial ou industriel">
                         Partenariat commercial ou industriel
                       </option>
@@ -381,7 +407,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                       if (errors.message) setErrors({ ...errors, message: undefined });
                     }}
                     placeholder="Décrivez votre besoin, votre question ou votre projet de collaboration..."
-                    className={`mt-1.5 block w-full rounded-xl border bg-[#F4F7EF] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#5B7568] focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+                    className={`mt-1.5 block w-full rounded-xl border bg-[#E2EED9] px-3.5 py-2.5 text-sm text-[#0E3F1E] placeholder:text-[#4D6D59] focus:bg-[#F7FBF3] focus:outline-2 focus:outline-offset-0 ${
                       errors.message
                         ? 'border-red-600 focus:outline-red-600'
                         : 'border-[#0E3F1E]/15 focus:border-[#59A92C] focus:outline-[#59A92C]'
@@ -398,17 +424,17 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                   </p>
                   <button
                     type="submit"
-                    className="group inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#59A92C] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#498E22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E]"
+                    className="group inline-flex min-h-12 items-center gap-3 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white whitespace-nowrap shrink-0 shadow-md transition-all duration-200 hover:from-[#65BC34] hover:via-[#438D26] hover:to-[#134F27] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E]"
                   >
                     <span>Envoyer la demande</span>
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#0E3F1E] text-white transition-transform duration-150 group-hover:translate-x-0.5">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#082312]/90 text-white transition-transform duration-150 group-hover:translate-x-0.5">
                       <Send className="h-4 w-4" aria-hidden="true" />
                     </span>
                   </button>
                 </div>
               </form>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

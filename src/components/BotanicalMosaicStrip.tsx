@@ -6,57 +6,41 @@ interface MosaicTile {
   sublabel: string;
   targetSection: string;
   variant: 'dark' | 'meadow' | 'light';
-  icon: 'sprout' | 'cassava' | 'mortar' | 'fish' | 'industry' | 'horizon';
+  icon: 'sprout' | 'mortar' | 'heart' | 'mail';
 }
 
 const MOSAIC_TILES: MosaicTile[] = [
   {
-    id: 'terre',
-    label: 'Terroirs fertiles',
-    sublabel: 'Origine agricole',
+    id: 'apropos',
+    label: 'Notre coopérative',
+    sublabel: 'Présentation & avenir',
     targetSection: 'apropos',
     variant: 'dark',
     icon: 'sprout',
   },
   {
-    id: 'manioc',
-    label: 'Filière manioc',
-    sublabel: 'Transformation',
-    targetSection: 'activites',
+    id: 'epices',
+    label: 'Nos épices (80 g)',
+    sublabel: 'Poulet, poisson & bœuf',
+    targetSection: 'epices',
     variant: 'meadow',
-    icon: 'cassava',
-  },
-  {
-    id: 'poulet',
-    label: 'Épices poulets',
-    sublabel: 'Assaisonnements',
-    targetSection: 'produits',
-    variant: 'light',
     icon: 'mortar',
   },
   {
-    id: 'processus',
-    label: 'Notre processus',
-    sublabel: '5 étapes clés',
-    targetSection: 'processus',
-    variant: 'meadow',
-    icon: 'industry',
-  },
-  {
-    id: 'qualite',
-    label: 'Maîtrise qualité',
-    sublabel: 'Hygiène & rigueur',
-    targetSection: 'engagement',
+    id: 'solidarite',
+    label: 'Œuvres scolaires',
+    sublabel: 'Solidarité & écoles',
+    targetSection: 'solidarite',
     variant: 'light',
-    icon: 'fish',
+    icon: 'heart',
   },
   {
-    id: 'galerie',
-    label: 'Galerie visuelle',
-    sublabel: 'Terroirs & gammes',
-    targetSection: 'galerie',
+    id: 'contact',
+    label: 'Nous contacter',
+    sublabel: 'Informations & commandes',
+    targetSection: 'contact',
     variant: 'dark',
-    icon: 'horizon',
+    icon: 'mail',
   },
 ];
 
@@ -73,23 +57,6 @@ function TileGlyph({ icon, className }: { icon: MosaicTile['icon']; className?: 
             strokeLinejoin="round"
           />
           <path d="M14 40H34" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-        </svg>
-      );
-    case 'cassava':
-      return (
-        <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-          <path
-            d="M11 33C15 24 24 17 36 14C37 22 30 33 17 36C14 36.8 10 35.5 11 33Z"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M20 26L28 21M18 31L24 28M34 15L38 11"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-          />
         </svg>
       );
     case 'mortar':
@@ -110,43 +77,35 @@ function TileGlyph({ icon, className }: { icon: MosaicTile['icon']; className?: 
           />
         </svg>
       );
-    case 'fish':
+    case 'heart':
       return (
         <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
           <path
-            d="M8 24C13 17 21 15 29 19L39 14V34L29 29C21 33 13 31 8 24Z"
+            d="M24 38C24 38 10 29.5 10 19.5C10 14.8 13.7 11.5 18 11.5C20.8 11.5 23 13 24 15.2C25 13 27.2 11.5 30 11.5C34.3 11.5 38 14.8 38 19.5C38 29.5 24 38 24 38Z"
             stroke="currentColor"
             strokeWidth="1.75"
             strokeLinejoin="round"
           />
-          <circle cx="15" cy="23" r="1.5" fill="currentColor" />
         </svg>
       );
-    case 'industry':
+    case 'mail':
       return (
         <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-          <path
-            d="M9 38V20L19 25V20L29 25V13H39V38H9Z"
+          <rect
+            x="9"
+            y="13"
+            width="30"
+            height="22"
+            rx="3"
             stroke="currentColor"
             strokeWidth="1.75"
-            strokeLinejoin="round"
           />
           <path
-            d="M16 38V31H22V38M29 31H33"
+            d="M10 15L24 26L38 15"
             stroke="currentColor"
             strokeWidth="1.75"
             strokeLinecap="round"
-          />
-        </svg>
-      );
-    case 'horizon':
-      return (
-        <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-          <circle cx="24" cy="24" r="13" stroke="currentColor" strokeWidth="1.75" />
-          <path
-            d="M11 24H37M24 11C28 15 28 33 24 37M24 11C20 15 20 33 24 37"
-            stroke="currentColor"
-            strokeWidth="1.5"
+            strokeLinejoin="round"
           />
         </svg>
       );
@@ -160,46 +119,47 @@ interface BotanicalMosaicStripProps {
 export function BotanicalMosaicStrip({ onNavigateSection }: BotanicalMosaicStripProps) {
   return (
     <section
-      aria-label="Univers agro-industriel Green Hand COOP CA"
-      className="relative z-20 bg-[#F4F7EF]"
+      aria-label="Accès rapide Green Hand COOP CA"
+      className="relative z-20 bg-[#EEF4E8]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="-mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-[#0E3F1E]/12 shadow-lg sm:grid-cols-3 lg:grid-cols-6">
+        <div className="-mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-[#0E3F1E]/18 shadow-xl lg:grid-cols-4">
           {MOSAIC_TILES.map((tile, idx) => {
             const styleClass =
               tile.variant === 'dark'
-                ? 'bg-[#0E3F1E] text-white hover:bg-[#165229]'
+                ? 'bg-gradient-to-br from-[#0E3F1E] to-[#082312] text-white hover:from-[#144F27] hover:to-[#0C3119]'
                 : tile.variant === 'meadow'
-                  ? 'bg-[#59A92C] text-white hover:bg-[#498E22]'
-                  : 'bg-white text-[#0E3F1E] hover:bg-[#EDF3E8]';
+                  ? 'bg-gradient-to-br from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] text-white hover:from-[#64B833] hover:to-[#134D26]'
+                  : 'bg-[#DFECD6] text-[#0E3F1E] hover:bg-[#D2E4C6]';
 
             const sublabelClass =
-              tile.variant === 'light' ? 'text-[#4B6659]' : 'text-white/85';
+              tile.variant === 'light' ? 'text-[#2C4D37]' : 'text-white/85';
 
             const iconClass =
               tile.variant === 'light'
-                ? 'text-[#59A92C]'
+                ? 'text-[#3A7D23]'
                 : tile.variant === 'meadow'
-                  ? 'text-white'
+                  ? 'text-[#ECF9D6]'
                   : 'text-[#CBE86B]';
 
             return (
               <motion.button
                 key={tile.id}
                 type="button"
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, y: 20, scale: 0.98 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                whileHover={{ y: -2 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
                 onClick={() => onNavigateSection(tile.targetSection)}
-                className={`group flex flex-col items-start justify-between p-5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#B8924A] ${styleClass}`}
+                className={`group flex flex-col items-start justify-between p-5 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#B8924A] ${styleClass}`}
               >
                 <TileGlyph
                   icon={tile.icon}
-                  className={`h-9 w-9 transition-transform duration-200 group-hover:scale-105 ${iconClass}`}
+                  className={`h-8 w-8 transition-transform duration-200 group-hover:scale-110 ${iconClass}`}
                 />
-                <div className="mt-5">
-                  <p className="font-display text-sm font-semibold leading-snug">
+                <div className="mt-4">
+                  <p className="font-display text-sm font-semibold leading-snug sm:text-base">
                     {tile.label}
                   </p>
                   <p className={`mt-0.5 text-xs ${sublabelClass}`}>{tile.sublabel}</p>
