@@ -73,7 +73,7 @@ export const BRAND_LOGO = '/assets/aistudio/Logo__cologique_Green_Hand_Coop_CA_4
 
 export const HERO_IMAGE = '/src/assets/images/hero_africa_agro_v2_1796297527473.jpg';
 export const HERO_FIELD_TEAM_IMAGE = '/src/assets/images/hero_africa_agro_1796230372519.jpg';
-export const HERO_COMPOSITE_IMAGE = '/src/assets/images/hero_greenhand_v3_1796298532007.jpg';
+export const HERO_COMPOSITE_IMAGE = '/src/assets/images/hero_greenhand_prestige_1796385127437.jpg';
 export const ABOUT_IMAGE = '/src/assets/images/about_africa_coop_1796230371242.jpg';
 export const FARMER_MALE_IMAGE =
   '/assets/aistudio/Google_Flow_-_AI_Creative_Studio_for_Video__Images_8cbc2c6c.jfif';
