@@ -418,6 +418,15 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                         <option value="Informations générales sur Green Hand COOP CA">
                           Informations générales sur Green Hand COOP CA
                         </option>
+                        <option value="Culture et production de manioc">
+                          Culture et production de manioc
+                        </option>
+                        <option value="Cultures de plantain, maïs et autres productions">
+                          Cultures de plantain, maïs et autres productions
+                        </option>
+                        <option value="Élevage et production de poulets">
+                          Élevage et production de poulets
+                        </option>
                         <optgroup label="Nos épices en bocal (80 g)">
                           {SPICE_JARS.map((jar) => (
                             <option key={jar.id} value={jar.inquiryTopic}>
@@ -425,11 +434,8 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                             </option>
                           ))}
                         </optgroup>
-                        <option value="Actions solidaires et partenariats">
-                          Actions solidaires et partenariats
-                        </option>
-                        <option value="Partenariat commercial ou industriel">
-                          Partenariat commercial ou industriel
+                        <option value="Partenariat agricole ou commercial">
+                          Partenariat agricole ou commercial
                         </option>
                       </select>
                     </div>

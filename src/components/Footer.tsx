@@ -26,11 +26,12 @@ export function Footer() {
               </span>
             </a>
             <p className="mt-4 max-w-sm font-display text-base font-medium italic tracking-[0.01em] text-[#498E22]">
-              « Valoriser nos ressources naturelles, transformer l’avenir. »
+              « Le manioc, nos cultures vivrières et notre élevage au service du terroir. »
             </p>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#2C473A]">
-              Coopérative et entreprise agroalimentaire spécialisée dans la commercialisation, la
-              valorisation et la transformation industrielle des produits agricoles.
+              Entreprise et coopérative spécialisée dans la production agricole — avec le manioc en
+              activité principale — le plantain, le maïs, l’élevage de poulets et la transformation
+              agroalimentaire.
             </p>
           </div>
 
@@ -47,7 +48,7 @@ export function Footer() {
               </li>
               <li>
                 <a href="#apropos" className="transition-colors hover:text-[#0E3F1E]">
-                  À propos de {BRAND_SHORT_NAME}
+                  Manioc, cultures & élevage
                 </a>
               </li>
               <li>
@@ -56,13 +57,8 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#solidarite" className="transition-colors hover:text-[#0E3F1E]">
-                  Œuvres caritatives & écoles
-                </a>
-              </li>
-              <li>
                 <a href="#galerie" className="transition-colors hover:text-[#0E3F1E]">
-                  Galerie photographique
+                  Galerie terrain & vidéos
                 </a>
               </li>
               <li>
@@ -117,7 +113,7 @@ export function Footer() {
             © {new Date().getFullYear()} {BRAND_NAME}. Tous droits réservés.
           </p>
           <p className="text-[#EDF3E8]/80">
-            Transformation, valorisation agricole et préparations alimentaires
+            Production agricole (manioc, plantain, maïs), élevage de poulets et transformation
           </p>
         </div>
       </div>

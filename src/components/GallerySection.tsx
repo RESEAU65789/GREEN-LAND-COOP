@@ -1,31 +1,33 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
-import { BRAND_NAME, HERO_SLIDES, type HeroSlide } from '../data/greenlandContent';
+import { ChevronLeft, ChevronRight, Expand, Play, X } from 'lucide-react';
+import {
+  BRAND_NAME,
+  GALLERY_MEDIA,
+  type GalleryCategoryId,
+  type GalleryMediaItem,
+} from '../data/greenlandContent';
 import { BotanicalStemAccent } from './BotanicalStemAccent';
 import { ResilientImage } from './ResilientImage';
 
-type GalleryCategory = 'all' | 'agriculture' | 'charity';
-
-const GALLERY_FILTERS: { id: GalleryCategory; label: string }[] = [
-  { id: 'all', label: 'Toutes les photos' },
-  { id: 'agriculture', label: 'Agriculture & Élevage' },
-  { id: 'charity', label: 'Œuvres scolaires' },
+const GALLERY_FILTERS: { id: GalleryCategoryId; label: string }[] = [
+  { id: 'all', label: 'Toutes les activités' },
+  { id: 'manioc-plantain', label: 'Manioc & Plantain' },
+  { id: 'elevage-poulets', label: 'Élevage de poulets' },
+  { id: 'palmeraie-cultures', label: 'Palmeraie & Cultures' },
 ];
 
 export function GallerySection() {
-  const [activeFilter, setActiveFilter] = useState<GalleryCategory>('all');
+  const [activeFilter, setActiveFilter] = useState<GalleryCategoryId>('all');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const shouldReduceMotion = useReducedMotion();
 
-  const filteredPhotos: HeroSlide[] =
+  const filteredItems: GalleryMediaItem[] =
     activeFilter === 'all'
-      ? HERO_SLIDES
-      : activeFilter === 'charity'
-        ? HERO_SLIDES.filter((s) => s.isCharityFeatured)
-        : HERO_SLIDES.filter((s) => !s.isCharityFeatured);
+      ? GALLERY_MEDIA
+      : GALLERY_MEDIA.filter((item) => item.category === activeFilter);
 
-  const selectedPhoto = selectedIndex !== null ? filteredPhotos[selectedIndex] ?? null : null;
+  const selectedItem = selectedIndex !== null ? filteredItems[selectedIndex] ?? null : null;
 
   useEffect(() => {
     setSelectedIndex(null);
@@ -39,23 +41,23 @@ export function GallerySection() {
         setSelectedIndex(null);
       } else if (e.key === 'ArrowRight') {
         setSelectedIndex((prev) =>
-          prev === null ? null : (prev + 1) % filteredPhotos.length,
+          prev === null ? null : (prev + 1) % filteredItems.length,
         );
       } else if (e.key === 'ArrowLeft') {
         setSelectedIndex((prev) =>
-          prev === null ? null : (prev - 1 + filteredPhotos.length) % filteredPhotos.length,
+          prev === null ? null : (prev - 1 + filteredItems.length) % filteredItems.length,
         );
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIndex, filteredPhotos.length]);
+  }, [selectedIndex, filteredItems.length]);
 
   const goLightbox = (delta: -1 | 1) => {
     setSelectedIndex((prev) => {
       if (prev === null) return null;
-      return (prev + delta + filteredPhotos.length) % filteredPhotos.length;
+      return (prev + delta + filteredItems.length) % filteredItems.length;
     });
   };
 
@@ -75,24 +77,24 @@ export function GallerySection() {
         >
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-[#3A7D23] uppercase">
-              Galerie photographique · {BRAND_NAME}
+              Galerie terrain & vidéos · {BRAND_NAME}
             </p>
             <h2
               className="mt-2.5 font-display text-balance font-bold tracking-tight text-[#0E3F1E]"
               style={{ fontSize: 'clamp(1.8rem, 2.8vw, 2.55rem)', lineHeight: 1.15 }}
             >
-              Immersion sur le terrain et au cœur de nos actions
+              Nos cultures de manioc, parcelles vivrières et élevage de poulets
             </h2>
             <BotanicalStemAccent variant="light" className="mt-3" />
             <p className="mt-2 text-sm leading-relaxed text-[#2C473A] sm:text-base">
-              Parcourez nos réalisations agricoles et nos rencontres solidaires dans les écoles.
-              Cliquez sur une photographie pour l’agrandir.
+              Découvrez en images et en vidéos nos plantations de manioc, de plantain, de maïs et
+              de palmiers ainsi que notre bâtiment d’élevage avicole. Cliquez pour agrandir.
             </p>
           </div>
 
           <div
             role="tablist"
-            aria-label="Filtrer la galerie photographique"
+            aria-label="Filtrer la galerie terrain"
             className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#0E3F1E]/15 bg-[#DFECD6] p-1.5"
           >
             {GALLERY_FILTERS.map((filter) => {
@@ -117,73 +119,91 @@ export function GallerySection() {
           </div>
         </motion.div>
 
-        {/* Responsive editorial gallery grid */}
-        <motion.div
-          layout
-          className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {filteredPhotos.map((photo, idx) => {
-            const isFeatureTile = idx === 0 && filteredPhotos.length > 3;
-            return (
-              <motion.button
-                key={photo.id}
-                layout
-                type="button"
-                initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                whileHover={shouldReduceMotion ? undefined : { y: -4 }}
-                viewport={{ once: true, amount: 0.12 }}
-                transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.25), ease: [0.16, 1, 0.3, 1] }}
-                onClick={() => setSelectedIndex(idx)}
-                aria-label={`Agrandir : ${photo.title} ${photo.accentWord ?? ''}`}
-                className={`group relative overflow-hidden rounded-2xl border border-[#0E3F1E]/15 bg-[#082411] text-left shadow-sm transition-shadow duration-200 hover:border-[#59A92C]/60 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C] ${
-                  isFeatureTile ? 'sm:col-span-2' : ''
+        {/* Spacious equal-sized photo & video gallery grid */}
+        <motion.div layout className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredItems.map((item, idx) => (
+            <motion.button
+              key={item.id}
+              layout
+              type="button"
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              whileHover={shouldReduceMotion ? undefined : { y: -4 }}
+              viewport={{ once: true, amount: 0.12 }}
+              transition={{
+                duration: 0.45,
+                delay: Math.min(idx * 0.05, 0.25),
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              onClick={() => setSelectedIndex(idx)}
+              aria-label={`${item.mediaType === 'video' ? 'Lire la vidéo' : 'Agrandir'} : ${item.title}`}
+              className="group relative overflow-hidden rounded-2xl border border-[#0E3F1E]/15 bg-[#082411] text-left shadow-sm transition-shadow duration-200 hover:border-[#59A92C]/60 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C]"
+            >
+              <div className="aspect-[4/3] w-full">
+                {item.mediaType === 'video' ? (
+                  <video
+                    src={item.src}
+                    poster={item.poster}
+                    muted
+                    loop
+                    autoPlay={!shouldReduceMotion}
+                    playsInline
+                    preload="metadata"
+                    aria-label={item.alt}
+                    className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] ${item.objectPosition}`}
+                  />
+                ) : (
+                  <ResilientImage
+                    src={item.src}
+                    alt={item.alt}
+                    fallbackTitle={item.title}
+                    className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06] ${item.objectPosition}`}
+                  />
+                )}
+              </div>
+
+              {/* Measured gradient scrim */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061F0E]/92 via-[#061F0E]/25 via-45% to-transparent opacity-85 transition-opacity duration-300 group-hover:opacity-100"
+              />
+
+              {/* Top-right functional affordance icon (Play for videos, Expand for photos) */}
+              <span
+                aria-hidden="true"
+                className={`absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/90 text-[#0E3F1E] shadow-sm backdrop-blur-xs transition-all duration-200 ${
+                  item.mediaType === 'video'
+                    ? 'opacity-95 group-hover:scale-105'
+                    : 'opacity-0 group-hover:scale-105 group-hover:opacity-100'
                 }`}
               >
-                <div className={isFeatureTile ? 'aspect-[16/10] w-full' : 'aspect-[4/3] w-full'}>
-                  <ResilientImage
-                    src={photo.image}
-                    alt={photo.alt}
-                    fallbackTitle={photo.title}
-                    className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06] ${photo.objectPosition}`}
-                  />
-                </div>
-
-                {/* Measured gradient scrim intensifying softly on hover */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061F0E]/92 via-[#061F0E]/25 via-45% to-transparent opacity-85 transition-opacity duration-300 group-hover:opacity-100"
-                />
-
-                {/* Top-right expand icon */}
-                <span
-                  aria-hidden="true"
-                  className="absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/90 text-[#0E3F1E] opacity-0 shadow-sm backdrop-blur-xs transition-all duration-200 group-hover:scale-105 group-hover:opacity-100"
-                >
+                {item.mediaType === 'video' ? (
+                  <Play className="h-4 w-4 fill-current" />
+                ) : (
                   <Expand className="h-4 w-4" />
-                </span>
+                )}
+              </span>
 
-                {/* Progressive hover caption reveal */}
-                <div className="absolute inset-x-4 bottom-4">
-                  <p className="text-[11px] font-semibold tracking-wider text-[#CBE86B] uppercase">
-                    {photo.kickerParts[0]}
-                  </p>
-                  <h3 className="mt-0.5 font-display text-base font-bold text-white sm:text-lg">
-                    {photo.title} {photo.accentWord}
-                  </h3>
-                  <p className="mt-1 max-h-12 text-xs leading-relaxed text-white/85 transition-all duration-300 sm:opacity-85 sm:group-hover:opacity-100 line-clamp-2">
-                    {photo.description}
-                  </p>
-                </div>
-              </motion.button>
-            );
-          })}
+              {/* Progressive hover caption reveal */}
+              <div className="absolute inset-x-4 bottom-4">
+                <p className="text-[11px] font-semibold tracking-wider text-[#CBE86B] uppercase">
+                  {item.categoryLabel}
+                </p>
+                <h3 className="mt-0.5 font-display text-base font-bold text-white sm:text-lg">
+                  {item.title}
+                </h3>
+                <p className="mt-1 max-h-12 text-xs leading-relaxed text-white/85 transition-all duration-300 sm:opacity-85 sm:group-hover:opacity-100 line-clamp-2">
+                  {item.description}
+                </p>
+              </div>
+            </motion.button>
+          ))}
         </motion.div>
       </div>
 
-      {/* Immersive Dark-Backdrop Lightbox */}
+      {/* Immersive Dark-Backdrop Lightbox (supports both HD photos and field videos) */}
       <AnimatePresence>
-        {selectedPhoto && selectedIndex !== null && (
+        {selectedItem && selectedIndex !== null && (
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -203,24 +223,36 @@ export function GallerySection() {
               onClick={(e) => e.stopPropagation()}
               className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#082411] text-white shadow-2xl"
             >
-              {/* Main image stage */}
+              {/* Main media stage */}
               <div className="relative flex min-h-[300px] flex-1 items-center justify-center bg-[#05180B] p-2 sm:p-4">
                 <AnimatePresence mode="wait">
                   <motion.div
-                    key={selectedPhoto.id}
+                    key={selectedItem.id}
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.22 }}
                     className="flex max-h-[62vh] w-full items-center justify-center"
                   >
-                    <ResilientImage
-                      src={selectedPhoto.image}
-                      alt={selectedPhoto.alt}
-                      fallbackTitle={selectedPhoto.title}
-                      className="max-h-[62vh] w-auto rounded-xl object-contain"
-                      priority
-                    />
+                    {selectedItem.mediaType === 'video' ? (
+                      <video
+                        key={selectedItem.src}
+                        src={selectedItem.src}
+                        poster={selectedItem.poster}
+                        controls
+                        autoPlay
+                        playsInline
+                        className="max-h-[62vh] w-auto max-w-full rounded-xl bg-black"
+                      />
+                    ) : (
+                      <ResilientImage
+                        src={selectedItem.src}
+                        alt={selectedItem.alt}
+                        fallbackTitle={selectedItem.title}
+                        className="max-h-[62vh] w-auto rounded-xl object-contain"
+                        priority
+                      />
+                    )}
                   </motion.div>
                 </AnimatePresence>
 
@@ -236,7 +268,7 @@ export function GallerySection() {
                 {/* Prev / Next floating side controls */}
                 <button
                   type="button"
-                  aria-label="Photo précédente"
+                  aria-label="Média précédent"
                   onClick={() => goLightbox(-1)}
                   className="absolute top-1/2 left-3 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl border border-white/20 bg-[#061F0E]/80 text-white transition-colors hover:bg-[#59A92C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-4"
                 >
@@ -245,7 +277,7 @@ export function GallerySection() {
 
                 <button
                   type="button"
-                  aria-label="Photo suivante"
+                  aria-label="Média suivant"
                   onClick={() => goLightbox(1)}
                   className="absolute top-1/2 right-3 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl border border-white/20 bg-[#061F0E]/80 text-white transition-colors hover:bg-[#59A92C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-4"
                 >
@@ -258,29 +290,30 @@ export function GallerySection() {
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div className="max-w-2xl">
                     <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#CBE86B] uppercase">
-                      <span>{selectedPhoto.kickerParts.join(' · ')}</span>
+                      <span>{selectedItem.categoryLabel}</span>
                     </div>
                     <h3
                       id="gallery-lightbox-title"
                       className="mt-1 font-display text-lg font-bold text-white sm:text-xl"
                     >
-                      {selectedPhoto.title} {selectedPhoto.accentWord}
+                      {selectedItem.title}
                     </h3>
                     <p className="mt-1 text-xs leading-relaxed text-[#EDF3E8]/85 sm:text-sm">
-                      {selectedPhoto.description}
+                      {selectedItem.description}
                     </p>
                   </div>
 
                   <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[#CBE86B]">
                     {String(selectedIndex + 1).padStart(2, '0')} /{' '}
-                    {String(filteredPhotos.length).padStart(2, '0')}
+                    {String(filteredItems.length).padStart(2, '0')}
                   </span>
                 </div>
 
                 {/* Clickable thumbnail strip */}
                 <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
-                  {filteredPhotos.map((thumb, tIdx) => {
+                  {filteredItems.map((thumb, tIdx) => {
                     const isCurrent = tIdx === selectedIndex;
+                    const thumbSrc = thumb.mediaType === 'video' ? thumb.poster ?? thumb.src : thumb.src;
                     return (
                       <button
                         key={thumb.id}
@@ -294,10 +327,18 @@ export function GallerySection() {
                         }`}
                       >
                         <img
-                          src={thumb.image}
+                          src={thumbSrc}
                           alt=""
                           className={`h-full w-full object-cover ${thumb.objectPosition}`}
                         />
+                        {thumb.mediaType === 'video' && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-0 flex items-center justify-center bg-black/35 text-white"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                          </span>
+                        )}
                       </button>
                     );
                   })}

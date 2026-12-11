@@ -1,15 +1,15 @@
 import { motion } from 'motion/react';
-import { ArrowRight, Award, Factory, HeartHandshake, Sprout } from 'lucide-react';
+import { ArrowRight, Feather, PackageCheck, Sprout, Wheat } from 'lucide-react';
 import { ABOUT_PILLARS, BRAND_SHORT_NAME } from '../data/greenlandContent';
 import { BotanicalStemAccent } from './BotanicalStemAccent';
 
-const PILLAR_ICONS = [Sprout, Factory, Award, HeartHandshake];
+const PILLAR_ICONS = [Sprout, Wheat, Feather, PackageCheck];
 
 interface AboutSectionProps {
-  onDiscoverSpices: () => void;
+  onExploreGallery: () => void;
 }
 
-export function AboutSection({ onDiscoverSpices }: AboutSectionProps) {
+export function AboutSection({ onExploreGallery }: AboutSectionProps) {
   return (
     <section
       id="apropos"
@@ -17,7 +17,7 @@ export function AboutSection({ onDiscoverSpices }: AboutSectionProps) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left column: Clear, substantive institutional presentation right after Hero */}
+          {/* Left column: Clear, substantive presentation centering manioc, agriculture & poultry farming */}
           <motion.div
             initial={{ opacity: 0, y: 26 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -32,19 +32,23 @@ export function AboutSection({ onDiscoverSpices }: AboutSectionProps) {
               className="mt-3 font-display text-balance font-bold tracking-tight text-[#0E3F1E]"
               style={{ fontSize: 'clamp(1.8rem, 2.8vw, 2.55rem)', lineHeight: 1.15 }}
             >
-              Une coopérative agroalimentaire engagée pour une agriculture porteuse de valeur
+              Production agricole et élevage de poulets, avec le manioc au cœur de notre activité
             </h2>
             <BotanicalStemAccent variant="light" className="mt-3" />
             <p className="mt-4 text-sm leading-relaxed text-[#1E3F2B] sm:text-base">
-              Fondée pour révéler le potentiel de nos terres,{' '}
               <strong className="font-semibold text-[#0E3F1E]">{BRAND_SHORT_NAME}</strong> est une
-              coopérative et entreprise dédiée à la production, à la valorisation et à la
-              transformation des ressources agricoles.
+              entreprise et coopérative dédiée à la production agricole et à l’élevage. La culture et
+              la production du manioc occupent une place centrale dans notre exploitation et
+              constituent notre activité principale.
             </p>
             <p className="mt-3 text-sm leading-relaxed text-[#1E3F2B] sm:text-base">
-              De ce que nous transformons déjà aujourd’hui — manioc, épices culinaires, etc. — à de
-              nombreuses autres préparations et gammes à venir, nous associons savoir-faire de
-              terrain, rigueur alimentaire et engagement solidaire auprès des écoles.
+              En complément du manioc, nous cultivons le plantain, le maïs ainsi que d’autres
+              productions agricoles de terroir — dont nos parcelles de palmiers et nos préparations
+              d’épices en bocal — tout en développant l’élevage et la production de poulets.
+            </p>
+            <p className="mt-3 text-xs leading-relaxed text-[#425E4E]">
+              À titre secondaire, la coopérative peut également poser ponctuellement des gestes
+              caritatifs et contribuer à des actions sociales.
             </p>
 
             <div className="mt-7">
@@ -52,10 +56,10 @@ export function AboutSection({ onDiscoverSpices }: AboutSectionProps) {
                 type="button"
                 whileHover={{ scale: 1.015 }}
                 whileTap={{ scale: 0.985 }}
-                onClick={onDiscoverSpices}
+                onClick={onExploreGallery}
                 className="group inline-flex min-h-11 items-center gap-3 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:from-[#65BC34] hover:via-[#438D26] hover:to-[#134F27] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E]"
               >
-                <span>Voir nos bocaux d’épices</span>
+                <span>Voir nos cultures et élevages</span>
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#082312]/90 text-white transition-transform duration-150 group-hover:translate-x-0.5">
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -63,7 +67,7 @@ export function AboutSection({ onDiscoverSpices }: AboutSectionProps) {
             </div>
           </motion.div>
 
-          {/* Right column: Crisp 2x2 architectural pillar cards with deeper green palette & staggered scroll motion */}
+          {/* Right column: Crisp 2x2 architectural pillar cards showcasing cassava flagship, crops, poultry & processing */}
           <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
             {ABOUT_PILLARS.map((pillar, idx) => {
               const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
@@ -89,7 +93,7 @@ export function AboutSection({ onDiscoverSpices }: AboutSectionProps) {
                   <h3 className="mt-4 font-display text-lg font-bold text-[#0E3F1E]">
                     {pillar.title}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#2C473A] transition-all duration-300 sm:opacity-75 sm:translate-y-0.5 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#2C473A] transition-all duration-300 sm:opacity-80 sm:translate-y-0.5 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
                     {pillar.description}
                   </p>
                   <div

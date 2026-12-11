@@ -7,7 +7,6 @@ import { Hero } from './components/Hero';
 import { BotanicalMosaicStrip } from './components/BotanicalMosaicStrip';
 import { AboutSection } from './components/AboutSection';
 import { SpicesSpecialSection } from './components/SpicesSpecialSection';
-import { CharitySection } from './components/CharitySection';
 import { GallerySection } from './components/GallerySection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
@@ -28,11 +27,6 @@ export default function App() {
     scrollToSection('contact');
   };
 
-  const handleCharityContact = () => {
-    setSelectedInquiryTopic('Actions solidaires et partenariats');
-    scrollToSection('contact');
-  };
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#EEF4E8] text-[#11241C]">
@@ -49,11 +43,9 @@ export default function App() {
 
           <BotanicalMosaicStrip onNavigateSection={scrollToSection} />
 
-          <AboutSection onDiscoverSpices={() => scrollToSection('epices')} />
+          <AboutSection onExploreGallery={() => scrollToSection('galerie')} />
 
           <SpicesSpecialSection onSelectSpiceForInquiry={handleSelectSpiceForInquiry} />
-
-          <CharitySection onContactSupport={handleCharityContact} />
 
           <GallerySection />
 

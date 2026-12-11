@@ -7,9 +7,8 @@ interface NavbarProps {
 }
 
 const NAV_LINKS = [
-  { href: '#apropos', id: 'apropos', label: 'À propos' },
+  { href: '#apropos', id: 'apropos', label: 'Cultures & Élevage' },
   { href: '#epices', id: 'epices', label: 'Épices' },
-  { href: '#solidarite', id: 'solidarite', label: 'Solidarité' },
   { href: '#galerie', id: 'galerie', label: 'Galerie' },
   { href: '#contact', id: 'contact', label: 'Contact' },
 ];
@@ -29,7 +28,7 @@ export function Navbar({ onNavigateContact }: NavbarProps) {
   }, []);
 
   useEffect(() => {
-    const sectionIds = ['accueil', 'apropos', 'epices', 'solidarite', 'galerie', 'contact'];
+    const sectionIds = ['accueil', 'apropos', 'epices', 'galerie', 'contact'];
     const elements = sectionIds
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);

@@ -136,7 +136,7 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
                 />
               </div>
               <p className="mt-1 font-display text-xs font-semibold italic tracking-[0.015em] text-white drop-shadow-[0_2px_10px_rgba(6,31,14,0.95)] sm:text-sm">
-                « Cultiver l’excellence, bâtir l’avenir agricole. »
+                « Manioc, cultures vivrières & élevage de poulets. »
               </p>
             </div>
           )}
@@ -444,7 +444,7 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
                           className="mb-2.5 h-[2px] w-16 bg-gradient-to-r from-transparent via-[#CBE86B] to-transparent"
                         />
                         <p className="max-w-[260px] font-display text-base font-semibold italic leading-snug tracking-[0.015em] text-white drop-shadow-[0_3px_14px_rgba(6,31,14,0.95)] xl:text-lg">
-                          « Cultiver l’excellence, bâtir l’avenir agricole. »
+                          « Manioc, cultures vivrières & élevage de poulets. »
                         </p>
                       </div>
                     </div>
@@ -505,9 +505,7 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
                       className={`relative h-1.5 w-full overflow-hidden rounded-full transition-colors ${
                         isActive
                           ? 'bg-white/25'
-                          : slide.isCharityFeatured
-                            ? 'bg-[#CBE86B]/30 group-hover:bg-[#CBE86B]/60'
-                            : 'bg-white/20 group-hover:bg-white/45'
+                          : 'bg-white/20 group-hover:bg-white/45'
                       }`}
                     >
                       {isActive && (
@@ -530,7 +528,7 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
             {/* Slide counter & active focus label */}
             <div className="flex items-center gap-3 shrink-0 text-xs">
               <span className="max-w-[190px] truncate font-medium text-white/85">
-                {activeSlide.isCharityFeatured ? 'Œuvre caritative · Écoles' : activeSlide.kickerParts[0]}
+                {activeSlide.kickerParts[0]}
               </span>
               <span aria-hidden="true" className="text-[#C9A45C]">
                 ·

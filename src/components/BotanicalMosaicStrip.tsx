@@ -6,17 +6,25 @@ interface MosaicTile {
   sublabel: string;
   targetSection: string;
   variant: 'dark' | 'meadow' | 'light';
-  icon: 'sprout' | 'mortar' | 'heart' | 'mail';
+  icon: 'sprout' | 'field' | 'mortar' | 'mail';
 }
 
 const MOSAIC_TILES: MosaicTile[] = [
   {
     id: 'apropos',
-    label: 'Notre coopérative',
-    sublabel: 'Présentation & avenir',
+    label: 'Filière manioc',
+    sublabel: 'Activité agricole phare',
     targetSection: 'apropos',
     variant: 'dark',
     icon: 'sprout',
+  },
+  {
+    id: 'galerie',
+    label: 'Cultures & Élevage',
+    sublabel: 'Plantain, maïs & poulets',
+    targetSection: 'galerie',
+    variant: 'light',
+    icon: 'field',
   },
   {
     id: 'epices',
@@ -27,17 +35,9 @@ const MOSAIC_TILES: MosaicTile[] = [
     icon: 'mortar',
   },
   {
-    id: 'solidarite',
-    label: 'Œuvres scolaires',
-    sublabel: 'Solidarité & écoles',
-    targetSection: 'solidarite',
-    variant: 'light',
-    icon: 'heart',
-  },
-  {
     id: 'contact',
     label: 'Nous contacter',
-    sublabel: 'Informations & commandes',
+    sublabel: 'Commandes & partenariats',
     targetSection: 'contact',
     variant: 'dark',
     icon: 'mail',
@@ -77,15 +77,26 @@ function TileGlyph({ icon, className }: { icon: MosaicTile['icon']; className?: 
           />
         </svg>
       );
-    case 'heart':
+    case 'field':
       return (
         <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-          <path
-            d="M24 38C24 38 10 29.5 10 19.5C10 14.8 13.7 11.5 18 11.5C20.8 11.5 23 13 24 15.2C25 13 27.2 11.5 30 11.5C34.3 11.5 38 14.8 38 19.5C38 29.5 24 38 24 38Z"
+          <rect
+            x="8"
+            y="11"
+            width="32"
+            height="26"
+            rx="3"
             stroke="currentColor"
             strokeWidth="1.75"
+          />
+          <path
+            d="M9 31L18 22L26 29L32 23L39 30"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
+          <circle cx="17" cy="18" r="2.2" stroke="currentColor" strokeWidth="1.75" />
         </svg>
       );
     case 'mail':
