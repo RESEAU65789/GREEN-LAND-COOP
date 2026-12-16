@@ -92,7 +92,7 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
           MOBILE & TABLET HERO (< lg)
          ========================================================= */}
       <div className="lg:hidden">
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#061F0E]">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#061F0E]">
           <AnimatePresence mode="sync" initial={false}>
             <motion.div
               key={activeSlide.id}
@@ -104,7 +104,7 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
             >
               <motion.div
                 initial={{ scale: 1 }}
-                animate={{ scale: shouldReduceMotion ? 1 : 1.05 }}
+                animate={{ scale: shouldReduceMotion ? 1 : 1.02 }}
                 transition={{ duration: SLIDE_DURATION_MS / 1000, ease: 'linear' }}
                 className="h-full w-full"
               >
@@ -294,7 +294,7 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
             >
               <motion.div
                 initial={{ scale: 1 }}
-                animate={{ scale: shouldReduceMotion ? 1 : 1.06 }}
+                animate={{ scale: shouldReduceMotion ? 1 : 1.03 }}
                 transition={{ duration: SLIDE_DURATION_MS / 1000, ease: 'linear' }}
                 className="h-full w-full"
               >
@@ -309,14 +309,14 @@ export function Hero({ onNavigateSection, onContactClick }: HeroProps) {
             </motion.div>
           </AnimatePresence>
 
-          {/* Layered contrast scrims ensuring readable copy across all full-bleed slides */}
+          {/* Layered contrast scrims keeping copy crisp on the left while preserving photo clarity */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#061F0E]/94 via-[#0B3418]/70 via-40% to-[#061F0E]/12"
+            className="absolute inset-0 bg-gradient-to-r from-[#061F0E]/88 via-[#0B3418]/52 via-36% to-transparent"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#082411]/88 via-[#0E3F1E]/22 via-30% to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#082411]/72 via-[#0E3F1E]/14 via-22% to-transparent"
           />
 
           {/* Subtle botanical concentric rings */}

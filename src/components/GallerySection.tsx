@@ -12,9 +12,9 @@ import { ResilientImage } from './ResilientImage';
 
 const GALLERY_FILTERS: { id: GalleryCategoryId; label: string }[] = [
   { id: 'all', label: 'Toutes les activités' },
-  { id: 'manioc-plantain', label: 'Manioc & Plantain' },
+  { id: 'manioc', label: 'Culture du manioc' },
   { id: 'elevage-poulets', label: 'Élevage de poulets' },
-  { id: 'palmeraie-cultures', label: 'Palmeraie & Cultures' },
+  { id: 'plantain-palmeraie', label: 'Plantain & Palmeraie' },
 ];
 
 export function GallerySection() {
