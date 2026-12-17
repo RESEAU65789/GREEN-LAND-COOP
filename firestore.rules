@@ -265,8 +265,7 @@ service cloud.firestore {
         && isConversationParticipant(existing());
 
       allow list: if isAuthorizedEmployee()
-        && existing().participantEmails is list
-        && request.auth.token.email in existing().participantEmails;
+        && request.auth.token.email in resource.data.participantEmails;
 
       allow create: if isValidConversationId(conversationId)
         && isAuthorizedEmployee()
