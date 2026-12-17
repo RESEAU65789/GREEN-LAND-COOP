@@ -86,10 +86,12 @@ export default function App() {
     setIsInternalChatOpen(false);
     if (
       window.location.hash.startsWith('#chat-interne') ||
-      window.location.search.includes('chat=')
+      window.location.search.includes('chat=') ||
+      window.location.search.includes('espace=')
     ) {
       const params = new URLSearchParams(window.location.search);
       params.delete('chat');
+      params.delete('espace');
       const qs = params.toString();
       window.history.replaceState(
         null,

@@ -265,25 +265,58 @@ export function InternalChatModal({
     }
   }, [currentStaff, colleagues, selectedPeerEmail]);
 
-  // Personal subdomain enforcement / browser address routing after login
+  // Personal subdomain routing after login:
+  // Only redirect to personalDomain when the chat is open AND the subdomain resolves over HTTPS;
+  // otherwise stay on the current host with ?espace=<slug>#chat-interne so the user is never stranded on NXDOMAIN.
   useEffect(() => {
-    if (!authReady || !currentStaff || typeof window === 'undefined') return;
+    if (!isOpen || !authReady || !currentStaff || typeof window === 'undefined') return;
     const currentHost = window.location.hostname.toLowerCase();
 
-    if (isProductionGreenhandHost(currentHost)) {
-      if (currentHost !== currentStaff.personalDomain) {
-        window.location.assign(buildPersonalSubdomainUrl(currentStaff, requestedPeerSlug));
-      }
-      return;
-    }
-
-    // In AI Studio preview or local development, reflect the personal space in query/hash without breaking host
-    if (isOpen) {
+    const applySafeQueryFallback = () => {
       const nextParams = new URLSearchParams(window.location.search);
       nextParams.set('espace', currentStaff.slug);
       const nextUrl = `${window.location.pathname}?${nextParams.toString()}#chat-interne`;
       window.history.replaceState(null, '', nextUrl);
+    };
+
+    if (currentHost === currentStaff.personalDomain) {
+      return;
     }
+
+    // Show the personal space in query/hash right away without leaving the current site
+    applySafeQueryFallback();
+
+    if (!isProductionGreenhandHost(currentHost)) {
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 1800);
+
+    fetch(`https://${currentStaff.personalDomain}/favicon.ico?v=1`, {
+      method: 'HEAD',
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(() => {
+        if (!cancelled) {
+          window.location.assign(buildPersonalSubdomainUrl(currentStaff, requestedPeerSlug));
+        }
+      })
+      .catch(() => {
+        // Subdomain DNS / custom domain is not configured yet: stay safely on the main domain.
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, [authReady, currentStaff, isOpen, requestedPeerSlug]);
 
   // Load or bootstrap employeeProfiles/{uid}
@@ -707,7 +740,10 @@ export function InternalChatModal({
                   <>
                     <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">
-                      {currentStaff.roleLabel} · {currentStaff.personalDomain}
+                      {typeof window !== 'undefined' &&
+                      window.location.hostname.toLowerCase() === currentStaff.personalDomain
+                        ? `${currentStaff.roleLabel} · ${currentStaff.personalDomain}`
+                        : `${currentStaff.roleLabel} · Espace interne (${currentStaff.slug})`}
                     </span>
                   </>
                 ) : hostStaff ? (
@@ -773,10 +809,12 @@ export function InternalChatModal({
             <button
               type="button"
               onClick={onClose}
+              title="Fermer l’espace interne et revenir au site"
               aria-label="Fermer l’espace interne et revenir au site"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-[#082312] text-white transition-colors hover:bg-[#59A92C]"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-[#082312] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#59A92C]"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Site</span>
             </button>
           </div>
         </header>
