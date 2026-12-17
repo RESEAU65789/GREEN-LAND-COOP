@@ -144,9 +144,45 @@
         },
         "text": {
           "type": "string",
-          "minLength": 1,
+          "minLength": 0,
           "maxLength": 2000,
           "description": "Contenu textuel du message privé."
+        },
+        "attachmentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Nom du fichier léger joint au message."
+        },
+        "attachmentType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif",
+            "application/pdf",
+            "text/plain",
+            "text/csv",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.ms-excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          ],
+          "description": "Type MIME autorisé du fichier joint."
+        },
+        "attachmentSize": {
+          "type": "integer",
+          "description": "Taille brute du fichier joint en octets (max 307 200 octets / 300 Ko)."
+        },
+        "attachmentData": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 450000,
+          "pattern": "^data:(image\\/(jpeg|png|webp|gif)|application\\/pdf|text\\/(plain|csv)|application\\/msword|application\\/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet)|application\\/vnd\\.ms-excel);base64,[A-Za-z0-9+/=]+$",
+          "description": "Contenu encodé en base64 du fichier léger joint."
         },
         "createdAt": {
           "type": "string",

@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent,
   type ErrorInfo,
   type FormEvent,
   type ReactNode,
@@ -36,13 +37,16 @@ import {
 import {
   ArrowLeft,
   Check,
+  Download,
   Eye,
   EyeOff,
+  FileText,
   Globe,
   KeyRound,
   Lock,
   LogOut,
   MessageSquare,
+  Paperclip,
   Send,
   ShieldCheck,
   Volume2,
@@ -73,6 +77,13 @@ import {
   setSoundPreference,
   type InAppMessageAlert,
 } from '../lib/notifications';
+import {
+  ACCEPT_ATTACHMENT_INPUT,
+  formatAttachmentSize,
+  isImageAttachmentType,
+  prepareChatAttachment,
+  type ChatAttachmentPayload,
+} from '../lib/chatAttachments';
 
 interface EmployeeProfileDoc {
   uid: string;
@@ -98,6 +109,10 @@ interface ChatMessageDoc {
   senderEmail: string;
   senderRole: string;
   text: string;
+  attachmentName?: string;
+  attachmentType?: string;
+  attachmentSize?: number;
+  attachmentData?: string;
   createdAt: Timestamp | null;
 }
 
@@ -188,10 +203,8 @@ export function InternalChatModal({
     return getStaffBySlug(spaceParam);
   }, []);
 
-  // Login form state
-  const [loginEmail, setLoginEmail] = useState(
-    () => (hostStaff ?? INTERNAL_STAFF[0]).email,
-  );
+  // Login form state (never prefill private staff emails in the UI)
+  const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
@@ -218,11 +231,14 @@ export function InternalChatModal({
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [messagesError, setMessagesError] = useState('');
   const [draftMessage, setDraftMessage] = useState('');
+  const [pendingAttachment, setPendingAttachment] = useState<ChatAttachmentPayload | null>(null);
+  const [preparingAttachment, setPreparingAttachment] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [sendError, setSendError] = useState('');
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const markingReadRef = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const currentStaff = useMemo(
     () => getStaffByEmail(currentUser?.email),
@@ -428,6 +444,10 @@ export function InternalChatModal({
             senderEmail: String(d.senderEmail ?? ''),
             senderRole: String(d.senderRole ?? ''),
             text: String(d.text ?? ''),
+            attachmentName: typeof d.attachmentName === 'string' ? d.attachmentName : undefined,
+            attachmentType: typeof d.attachmentType === 'string' ? d.attachmentType : undefined,
+            attachmentSize: typeof d.attachmentSize === 'number' ? d.attachmentSize : undefined,
+            attachmentData: typeof d.attachmentData === 'string' ? d.attachmentData : undefined,
             createdAt: (d.createdAt as Timestamp | null) ?? null,
           };
         });
@@ -630,12 +650,39 @@ export function InternalChatModal({
     }
   };
 
+  const handleAttachmentSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setSendError('');
+    setPreparingAttachment(true);
+    try {
+      const prepared = await prepareChatAttachment(file);
+      setPendingAttachment(prepared);
+    } catch (err) {
+      setSendError(
+        err instanceof Error ? err.message : 'Impossible de joindre ce fichier.',
+      );
+    } finally {
+      setPreparingAttachment(false);
+    }
+  };
+
   const handleSendMessage = async (e?: FormEvent<HTMLFormElement>) => {
     if (e) e.preventDefault();
-    if (!currentUser || !currentStaff || !activeConversationMeta || sendingMessage) return;
+    if (
+      !currentUser ||
+      !currentStaff ||
+      !activeConversationMeta ||
+      sendingMessage ||
+      preparingAttachment
+    ) {
+      return;
+    }
 
     const trimmed = draftMessage.trim();
-    if (!trimmed) return;
+    if (!trimmed && !pendingAttachment) return;
     if (trimmed.length > 2000) {
       setSendError('Un message ne peut pas dépasser 2 000 caractères.');
       return;
@@ -647,7 +694,12 @@ export function InternalChatModal({
     const convId = activeConversationMeta.conversationId;
     const convRef = doc(db, 'conversations', convId);
     const msgRef = doc(collection(db, 'conversations', convId, 'messages'));
-    const preview = trimmed.length > 200 ? `${trimmed.slice(0, 197)}...` : trimmed;
+    const rawPreview = pendingAttachment
+      ? trimmed
+        ? `📎 ${pendingAttachment.attachmentName} · ${trimmed}`
+        : `📎 ${pendingAttachment.attachmentName}`
+      : trimmed;
+    const preview = rawPreview.length > 200 ? `${rawPreview.slice(0, 197)}...` : rawPreview;
     const myIdx = activeConversationMeta.participantEmails.indexOf(currentStaff.email);
 
     try {
@@ -681,11 +733,20 @@ export function InternalChatModal({
         senderEmail: currentStaff.email,
         senderRole: currentStaff.roleLabel,
         text: trimmed,
+        ...(pendingAttachment
+          ? {
+              attachmentName: pendingAttachment.attachmentName,
+              attachmentType: pendingAttachment.attachmentType,
+              attachmentSize: pendingAttachment.attachmentSize,
+              attachmentData: pendingAttachment.attachmentData,
+            }
+          : {}),
         createdAt: serverTimestamp(),
       });
 
       await batch.commit();
       setDraftMessage('');
+      setPendingAttachment(null);
     } catch (err) {
       setSendError('L’envoi du message a échoué. Vérifiez votre connexion.');
       logFirestoreError(err, OperationType.WRITE, `conversations/${convId}/messages`);
@@ -698,6 +759,8 @@ export function InternalChatModal({
     setProfile(null);
     setMessages([]);
     setSelectedPeerEmail(null);
+    setPendingAttachment(null);
+    setDraftMessage('');
     setShowChangePasswordModal(false);
     await signOut(auth);
   };
@@ -843,36 +906,7 @@ export function InternalChatModal({
                   </div>
                 </div>
 
-                {/* Quick selector for the 4 role identifiers (no passwords stored or prefilled) */}
-                <div className="mt-6">
-                  <p className="text-xs font-semibold tracking-wider text-[#3A7D23] uppercase">
-                    Choisir votre poste
-                  </p>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {INTERNAL_STAFF.map((member) => {
-                      const isPicked = normalizeLoginEmail(loginEmail) === member.email;
-                      return (
-                        <button
-                          key={member.slug}
-                          type="button"
-                          onClick={() => {
-                            setLoginEmail(member.email);
-                            setLoginError('');
-                          }}
-                          className={`flex min-h-10 items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
-                            isPicked
-                              ? 'border-[#0E3F1E] bg-[#0E3F1E] text-white shadow-xs'
-                              : 'border-[#0E3F1E]/15 bg-white text-[#0E3F1E] hover:border-[#59A92C]'
-                          }`}
-                        >
-                          {member.roleLabel}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <form onSubmit={(e) => void handleLoginSubmit(e)} className="mt-5 space-y-4">
+                <form onSubmit={(e) => void handleLoginSubmit(e)} className="mt-6 space-y-4">
                   <div>
                     <label
                       htmlFor="internal-chat-email"
@@ -887,7 +921,7 @@ export function InternalChatModal({
                       autoComplete="username"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
-                      placeholder="fonction@greenhandcoopca.com"
+                      placeholder="Saisissez votre identifiant interne"
                       className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/20 bg-white px-3.5 py-2.5 text-sm text-[#0E3F1E] focus:border-[#59A92C] focus:outline-2 focus:outline-[#59A92C]"
                     />
                   </div>
@@ -1195,7 +1229,7 @@ export function InternalChatModal({
                             {selectedPeer.roleLabel}
                           </h3>
                           <p className="truncate text-xs text-[#4B6659]">
-                            {selectedPeer.department} · {selectedPeer.email}
+                            {selectedPeer.department} · Discussion privée
                           </p>
                         </div>
                       </div>
@@ -1243,9 +1277,64 @@ export function InternalChatModal({
                                     : 'rounded-bl-sm border border-[#0E3F1E]/12 bg-white text-[#11241C]'
                                 }`}
                               >
-                                <p className="whitespace-pre-wrap break-words leading-relaxed">
-                                  {msg.text}
-                                </p>
+                                {msg.attachmentData && msg.attachmentName && (
+                                  <div className={msg.text ? 'mb-2' : ''}>
+                                    {isImageAttachmentType(msg.attachmentType) ? (
+                                      <a
+                                        href={msg.attachmentData}
+                                        download={msg.attachmentName}
+                                        title={`Télécharger ${msg.attachmentName}`}
+                                        className="block overflow-hidden rounded-xl border border-black/10 bg-black/5"
+                                      >
+                                        <img
+                                          src={msg.attachmentData}
+                                          alt={msg.attachmentName}
+                                          className="max-h-56 w-auto max-w-full object-contain"
+                                        />
+                                        <span
+                                          className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] ${
+                                            isMine ? 'text-white/90' : 'text-[#2C473A]'
+                                          }`}
+                                        >
+                                          <span className="truncate">{msg.attachmentName}</span>
+                                          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                        </span>
+                                      </a>
+                                    ) : (
+                                      <a
+                                        href={msg.attachmentData}
+                                        download={msg.attachmentName}
+                                        className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs transition-colors ${
+                                          isMine
+                                            ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                            : 'border-[#0E3F1E]/15 bg-[#F4F8EF] text-[#0E3F1E] hover:bg-[#E6EFE0]'
+                                        }`}
+                                      >
+                                        <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span className="min-w-0 flex-1">
+                                          <span className="block truncate font-semibold">
+                                            {msg.attachmentName}
+                                          </span>
+                                          {typeof msg.attachmentSize === 'number' && (
+                                            <span
+                                              className={`block text-[10px] ${
+                                                isMine ? 'text-white/75' : 'text-[#4B6659]'
+                                              }`}
+                                            >
+                                              {formatAttachmentSize(msg.attachmentSize)}
+                                            </span>
+                                          )}
+                                        </span>
+                                        <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                      </a>
+                                    )}
+                                  </div>
+                                )}
+                                {msg.text && (
+                                  <p className="whitespace-pre-wrap break-words leading-relaxed">
+                                    {msg.text}
+                                  </p>
+                                )}
                               </div>
                               <span className="mt-1 px-1 text-[11px] tabular-nums text-[#4B6659]">
                                 {formatChatTimestamp(msgDate)}
@@ -1265,7 +1354,53 @@ export function InternalChatModal({
                       {sendError && (
                         <p className="mb-2 text-xs font-medium text-red-700">{sendError}</p>
                       )}
-                      <div className="flex items-end gap-2.5">
+                      {pendingAttachment && (
+                        <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#0E3F1E]/15 bg-[#F4F8EF] px-3 py-2 text-xs text-[#0E3F1E]">
+                          <div className="flex min-w-0 items-center gap-2">
+                            {isImageAttachmentType(pendingAttachment.attachmentType) ? (
+                              <img
+                                src={pendingAttachment.attachmentData}
+                                alt={pendingAttachment.attachmentName}
+                                className="h-8 w-8 shrink-0 rounded-lg object-cover"
+                              />
+                            ) : (
+                              <FileText className="h-4 w-4 shrink-0 text-[#3A7D23]" aria-hidden="true" />
+                            )}
+                            <span className="truncate font-semibold">
+                              {pendingAttachment.attachmentName}
+                            </span>
+                            <span className="shrink-0 text-[#4B6659]">
+                              ({formatAttachmentSize(pendingAttachment.attachmentSize)})
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setPendingAttachment(null)}
+                            aria-label="Retirer le fichier joint"
+                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#4B6659] hover:bg-[#DCEAD4] hover:text-[#0E3F1E]"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                      <div className="flex items-end gap-2">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept={ACCEPT_ATTACHMENT_INPUT}
+                          onChange={(e) => void handleAttachmentSelect(e)}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={sendingMessage || preparingAttachment}
+                          title="Joindre un fichier léger (max 300 Ko)"
+                          aria-label="Joindre un fichier léger (max 300 Ko)"
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#0E3F1E]/20 bg-[#F4F8EF] text-[#0E3F1E] transition-colors hover:bg-[#E6EFE0] disabled:opacity-50"
+                        >
+                          <Paperclip className="h-4 w-4" aria-hidden="true" />
+                        </button>
                         <textarea
                           rows={1}
                           maxLength={2000}
@@ -1282,14 +1417,23 @@ export function InternalChatModal({
                         />
                         <button
                           type="submit"
-                          disabled={sendingMessage || !draftMessage.trim()}
+                          disabled={
+                            sendingMessage ||
+                            preparingAttachment ||
+                            (!draftMessage.trim() && !pendingAttachment)
+                          }
                           aria-label="Envoyer le message"
                           className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] px-4 text-sm font-semibold text-white shadow-xs transition-all hover:from-[#65BC34] hover:to-[#134F27] disabled:opacity-50"
                         >
                           <Send className="h-4 w-4" aria-hidden="true" />
-                          <span className="hidden sm:inline">Envoyer</span>
+                          <span className="hidden sm:inline">
+                            {preparingAttachment ? 'Fichier...' : 'Envoyer'}
+                          </span>
                         </button>
                       </div>
+                      <p className="mt-1.5 text-[11px] text-[#4B6659]">
+                        Fichiers légers acceptés : images, PDF, Word, Excel, TXT (max 300 Ko)
+                      </p>
                     </form>
                   </>
                 ) : (

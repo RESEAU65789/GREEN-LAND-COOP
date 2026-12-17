@@ -177,9 +177,40 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isAllowedAttachmentType(mimeType) {
+      return mimeType is string
+        && mimeType.size() >= 3
+        && mimeType.size() <= 100
+        && mimeType in [
+          'image/jpeg',
+          'image/png',
+          'image/webp',
+          'image/gif',
+          'application/pdf',
+          'text/plain',
+          'text/csv',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        ];
+    }
+
     function isValidChatMessage(data) {
+      let hasAnyAttachment = data.keys().hasAny(['attachmentName', 'attachmentType', 'attachmentSize', 'attachmentData']);
+      let hasAllAttachment = data.keys().hasAll(['attachmentName', 'attachmentType', 'attachmentSize', 'attachmentData']);
       return data.keys().hasAll(['senderUid', 'senderEmail', 'senderRole', 'text', 'createdAt'])
-        && data.keys().hasOnly(['senderUid', 'senderEmail', 'senderRole', 'text', 'createdAt'])
+        && data.keys().hasOnly([
+          'senderUid',
+          'senderEmail',
+          'senderRole',
+          'text',
+          'createdAt',
+          'attachmentName',
+          'attachmentType',
+          'attachmentSize',
+          'attachmentData'
+        ])
         && data.senderUid is string
         && data.senderUid == request.auth.uid
         && data.senderUid.size() >= 6
@@ -190,8 +221,24 @@ service cloud.firestore {
         && data.senderRole is string
         && data.senderRole == roleForEmail(data.senderEmail)
         && data.text is string
-        && data.text.size() >= 1
         && data.text.size() <= 2000
+        && (data.text.size() >= 1 || hasAllAttachment)
+        && (
+          !hasAnyAttachment || (
+            hasAllAttachment
+            && data.attachmentName is string
+            && data.attachmentName.size() >= 1
+            && data.attachmentName.size() <= 140
+            && isAllowedAttachmentType(data.attachmentType)
+            && data.attachmentSize is int
+            && data.attachmentSize >= 1
+            && data.attachmentSize <= 307200
+            && data.attachmentData is string
+            && data.attachmentData.size() >= 10
+            && data.attachmentData.size() <= 450000
+            && data.attachmentData.matches('^data:(image\\/(jpeg|png|webp|gif)|application\\/pdf|text\\/(plain|csv)|application\\/msword|application\\/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet)|application\\/vnd\\.ms-excel);base64,[A-Za-z0-9+/=]+$')
+          )
+        )
         && data.createdAt is timestamp;
     }
 
