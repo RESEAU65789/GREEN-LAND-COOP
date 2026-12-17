@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "EmployeeProfile": {
+      "title": "EmployeeProfile",
+      "description": "Profil interne minimal d'un collaborateur autorisé à utiliser la messagerie privée GREEN HAND COOP CA (aucun mot de passe stocké).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identifiant unique Firebase Auth du collaborateur."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 10,
+          "maxLength": 80,
+          "enum": [
+            "directeur@greenhandcoopca.com",
+            "directrice@greenhandcoopca.com",
+            "assistante@greenhandcoopca.com",
+            "graphiste@greenhandcoopca.com"
+          ],
+          "description": "Identifiant interne de connexion du collaborateur autorisé."
+        },
+        "roleLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "enum": ["Directeur", "Directrice", "Assistante", "Graphiste"],
+          "description": "Fonction officielle du collaborateur."
+        },
+        "passwordChanged": {
+          "type": "boolean",
+          "description": "Indique si le mot de passe initial a été remplacé après la première connexion."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de création du profil."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de dernière mise à jour."
+        }
+      },
+      "required": ["uid", "email", "roleLabel", "passwordChanged", "createdAt", "updatedAt"]
+    },
+    "PrivateConversation": {
+      "title": "PrivateConversation",
+      "description": "Conversation privée strictement limitée à deux collaborateurs GREEN HAND COOP CA.",
+      "type": "object",
+      "properties": {
+        "participantEmails": {
+          "type": "array",
+          "description": "Liste ordonnée de exactement deux identifiants de collaborateurs participants."
+        },
+        "participantSlugs": {
+          "type": "array",
+          "description": "Liste ordonnée des deux identifiants courts des participants."
+        },
+        "lastMessageText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Aperçu tronqué du dernier message échangé."
+        },
+        "lastSenderEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Identifiant du dernier expéditeur."
+        },
+        "unreadCount0": {
+          "type": "integer",
+          "description": "Nombre de messages non lus pour le premier participant (index 0)."
+        },
+        "unreadCount1": {
+          "type": "integer",
+          "description": "Nombre de messages non lus pour le second participant (index 1)."
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur du dernier message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création de la conversation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": [
+        "participantEmails",
+        "participantSlugs",
+        "lastMessageText",
+        "lastSenderEmail",
+        "unreadCount0",
+        "unreadCount1",
+        "lastMessageAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message privé échangé dans une conversation entre deux collaborateurs.",
+      "type": "object",
+      "properties": {
+        "senderUid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Firebase Auth de l'expéditeur."
+        },
+        "senderEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 10,
+          "maxLength": 80,
+          "enum": [
+            "directeur@greenhandcoopca.com",
+            "directrice@greenhandcoopca.com",
+            "assistante@greenhandcoopca.com",
+            "graphiste@greenhandcoopca.com"
+          ],
+          "description": "Identifiant de l'expéditeur."
+        },
+        "senderRole": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "enum": ["Directeur", "Directrice", "Assistante", "Graphiste"],
+          "description": "Fonction de l'expéditeur."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Contenu textuel du message privé."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création du message."
+        }
+      },
+      "required": ["senderUid", "senderEmail", "senderRole", "text", "createdAt"]
+    },
+    "PushDevice": {
+      "title": "PushDevice",
+      "description": "Enregistrement FCM Web Push et préférence sonore d'un appareil appartenant strictement à un collaborateur.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Firebase Auth du propriétaire de l'appareil."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 10,
+          "maxLength": 80,
+          "enum": [
+            "directeur@greenhandcoopca.com",
+            "directrice@greenhandcoopca.com",
+            "assistante@greenhandcoopca.com",
+            "graphiste@greenhandcoopca.com"
+          ],
+          "description": "Identifiant interne du collaborateur."
+        },
+        "token": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 512,
+          "description": "Jeton d'inscription Firebase Cloud Messaging du navigateur."
+        },
+        "hostOrigin": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120,
+          "description": "Nom d'hôte du navigateur ayant enregistré les notifications."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Indique si les notifications push sont actives sur cet appareil."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Indique si la sonnerie discrète est activée sur cet appareil."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de dernière mise à jour."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "token",
+        "hostOrigin",
+        "notificationsEnabled",
+        "soundEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/employeeProfiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/EmployeeProfile"
+      },
+      "description": "Profil privé de suivi de changement de mot de passe initial, accessible uniquement par le collaborateur concerné."
+    },
+    "/employeeProfiles/{userId}/pushDevices/{deviceId}": {
+      "schema": {
+        "$ref": "#/entities/PushDevice"
+      },
+      "description": "Jetons FCM et préférences de notifications par appareil, strictement isolés par collaborateur propriétaire."
+    },
+    "/conversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/PrivateConversation"
+      },
+      "description": "Conversations privées 1-à-1 accessibles exclusivement aux deux participants."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ChatMessage"
+      },
+      "description": "Sous-collection de messages privés d'une conversation, réservée aux deux participants de la conversation parente."
+    }
+  }
+}

@@ -1,6 +1,10 @@
-import { BRAND_LOGO, BRAND_NAME, BRAND_SHORT_NAME, CONTACT_INFO } from '../data/greenlandContent';
+import { BRAND_LOGO, BRAND_NAME, CONTACT_INFO } from '../data/greenlandContent';
 
-export function Footer() {
+interface FooterProps {
+  onOpenInternalChat: () => void;
+}
+
+export function Footer({ onOpenInternalChat }: FooterProps) {
   return (
     <footer className="border-t border-[#0E3F1E]/15 bg-gradient-to-b from-[#E3EEDD] to-[#D8E7CE] text-[#0E3F1E]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -65,6 +69,15 @@ export function Footer() {
                 <a href="#contact" className="transition-colors hover:text-[#0E3F1E]">
                   Contact & informations
                 </a>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenInternalChat}
+                  className="text-left transition-colors hover:text-[#0E3F1E]"
+                >
+                  Espace discussion interne
+                </button>
               </li>
             </ul>
           </div>

@@ -1,0 +1,348 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 3: Hardened Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAllowedStaffEmail(email) {
+      return email is string
+        && email.size() <= 80
+        && email in [
+          'directeur@greenhandcoopca.com',
+          'directrice@greenhandcoopca.com',
+          'assistante@greenhandcoopca.com',
+          'graphiste@greenhandcoopca.com'
+        ];
+    }
+
+    function slugForEmail(email) {
+      return email == 'assistante@greenhandcoopca.com' ? 'assistante'
+        : email == 'directeur@greenhandcoopca.com' ? 'directeur'
+        : email == 'directrice@greenhandcoopca.com' ? 'directrice'
+        : email == 'graphiste@greenhandcoopca.com' ? 'graphiste'
+        : '';
+    }
+
+    function roleForEmail(email) {
+      return email == 'directeur@greenhandcoopca.com' ? 'Directeur'
+        : email == 'directrice@greenhandcoopca.com' ? 'Directrice'
+        : email == 'assistante@greenhandcoopca.com' ? 'Assistante'
+        : email == 'graphiste@greenhandcoopca.com' ? 'Graphiste'
+        : '';
+    }
+
+    function isAuthorizedEmployee() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && isAllowedStaffEmail(request.auth.token.email);
+    }
+
+    function isOwner(userId) {
+      return isAuthorizedEmployee() && request.auth.uid == userId;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Phase 4 + Phase 5 Red-Team Patches)
+    // -------------------------------------------------------------------------
+    function isValidEmployeeProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'roleLabel', 'passwordChanged', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'roleLabel', 'passwordChanged', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 6
+        && data.uid.size() <= 128
+        && data.email is string
+        && data.email == request.auth.token.email
+        && isAllowedStaffEmail(data.email)
+        && data.roleLabel is string
+        && data.roleLabel == roleForEmail(data.email)
+        && data.passwordChanged is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPushDevice(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'token',
+          'hostOrigin',
+          'notificationsEnabled',
+          'soundEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'token',
+          'hostOrigin',
+          'notificationsEnabled',
+          'soundEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 6
+        && data.uid.size() <= 128
+        && data.email is string
+        && data.email == request.auth.token.email
+        && isAllowedStaffEmail(data.email)
+        && data.token is string
+        && data.token.size() >= 20
+        && data.token.size() <= 512
+        && data.hostOrigin is string
+        && data.hostOrigin.size() >= 4
+        && data.hostOrigin.size() <= 120
+        && data.notificationsEnabled is bool
+        && data.soundEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationId(convId) {
+      return convId is string
+        && convId.size() >= 5
+        && convId.size() <= 64
+        && convId.matches('^[a-z]+__[a-z]+$');
+    }
+
+    function isValidPrivateConversation(data) {
+      return data.keys().hasAll([
+          'participantEmails',
+          'participantSlugs',
+          'lastMessageText',
+          'lastSenderEmail',
+          'unreadCount0',
+          'unreadCount1',
+          'lastMessageAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participantEmails',
+          'participantSlugs',
+          'lastMessageText',
+          'lastSenderEmail',
+          'unreadCount0',
+          'unreadCount1',
+          'lastMessageAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.participantEmails is list
+        && data.participantEmails.size() == 2
+        && isAllowedStaffEmail(data.participantEmails[0])
+        && isAllowedStaffEmail(data.participantEmails[1])
+        && data.participantEmails[0] != data.participantEmails[1]
+        && data.participantEmails[0] < data.participantEmails[1]
+        && data.participantSlugs is list
+        && data.participantSlugs.size() == 2
+        && data.participantSlugs[0] is string
+        && data.participantSlugs[0].size() <= 32
+        && data.participantSlugs[1] is string
+        && data.participantSlugs[1].size() <= 32
+        && data.participantSlugs[0] == slugForEmail(data.participantEmails[0])
+        && data.participantSlugs[1] == slugForEmail(data.participantEmails[1])
+        && data.lastMessageText is string
+        && data.lastMessageText.size() <= 240
+        && data.lastSenderEmail is string
+        && data.lastSenderEmail.size() <= 80
+        && data.unreadCount0 is int
+        && data.unreadCount0 >= 0
+        && data.unreadCount0 <= 10000
+        && data.unreadCount1 is int
+        && data.unreadCount1 >= 0
+        && data.unreadCount1 <= 10000
+        && data.lastMessageAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderUid', 'senderEmail', 'senderRole', 'text', 'createdAt'])
+        && data.keys().hasOnly(['senderUid', 'senderEmail', 'senderRole', 'text', 'createdAt'])
+        && data.senderUid is string
+        && data.senderUid == request.auth.uid
+        && data.senderUid.size() >= 6
+        && data.senderUid.size() <= 128
+        && data.senderEmail is string
+        && data.senderEmail == request.auth.token.email
+        && isAllowedStaffEmail(data.senderEmail)
+        && data.senderRole is string
+        && data.senderRole == roleForEmail(data.senderEmail)
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isConversationParticipant(data) {
+      return isAuthorizedEmployee()
+        && data.participantEmails is list
+        && data.participantEmails.size() == 2
+        && request.auth.token.email in data.participantEmails;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: employeeProfiles/{userId}
+    // -------------------------------------------------------------------------
+    match /employeeProfiles/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidEmployeeProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidEmployeeProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().roleLabel == existing().roleLabel
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().passwordChanged == false || incoming().passwordChanged == true)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['passwordChanged', 'updatedAt']);
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: employeeProfiles/{userId}/pushDevices/{deviceId}
+      // Strictly owner-isolated FCM Web Push registration & sound settings
+      // -----------------------------------------------------------------------
+      match /pushDevices/{deviceId} {
+        allow get: if isValidId(userId)
+          && isValidId(deviceId)
+          && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(deviceId)
+          && isOwner(userId)
+          && isValidPushDevice(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(deviceId)
+          && isOwner(userId)
+          && isValidPushDevice(incoming())
+          && incoming().uid == existing().uid
+          && incoming().email == existing().email
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['token', 'hostOrigin', 'notificationsEnabled', 'soundEnabled', 'updatedAt']);
+        allow delete: if isValidId(userId)
+          && isValidId(deviceId)
+          && isOwner(userId);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: conversations/{conversationId}
+    // -------------------------------------------------------------------------
+    match /conversations/{conversationId} {
+      allow get: if isValidConversationId(conversationId)
+        && isConversationParticipant(existing());
+
+      allow list: if isAuthorizedEmployee()
+        && existing().participantEmails is list
+        && request.auth.token.email in existing().participantEmails;
+
+      allow create: if isValidConversationId(conversationId)
+        && isAuthorizedEmployee()
+        && isValidPrivateConversation(incoming())
+        && request.auth.token.email in incoming().participantEmails
+        && conversationId == (incoming().participantSlugs[0] + '__' + incoming().participantSlugs[1])
+        && (incoming().lastSenderEmail == '' || incoming().lastSenderEmail == request.auth.token.email)
+        && (
+          (request.auth.token.email == incoming().participantEmails[0] && incoming().unreadCount0 == 0 && incoming().unreadCount1 <= 1) ||
+          (request.auth.token.email == incoming().participantEmails[1] && incoming().unreadCount1 == 0 && incoming().unreadCount0 <= 1)
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastMessageAt == request.time;
+
+      allow update: if isValidConversationId(conversationId)
+        && isAuthorizedEmployee()
+        && isValidPrivateConversation(incoming())
+        && isConversationParticipant(existing())
+        && incoming().participantEmails == existing().participantEmails
+        && incoming().participantSlugs == existing().participantSlugs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageText', 'lastSenderEmail', 'lastMessageAt', 'unreadCount0', 'unreadCount1', 'updatedAt'])
+            && incoming().lastSenderEmail == request.auth.token.email
+            && incoming().lastMessageText.size() >= 1
+            && incoming().lastMessageAt == request.time
+            && (
+              (request.auth.token.email == existing().participantEmails[0]
+                && incoming().unreadCount0 == 0
+                && incoming().unreadCount1 == existing().unreadCount1 + 1) ||
+              (request.auth.token.email == existing().participantEmails[1]
+                && incoming().unreadCount1 == 0
+                && incoming().unreadCount0 == existing().unreadCount0 + 1)
+            )
+          ) ||
+          (
+            request.auth.token.email == existing().participantEmails[0]
+            && incoming().unreadCount0 == 0
+            && incoming().diff(existing()).affectedKeys().hasOnly(['unreadCount0', 'updatedAt'])
+          ) ||
+          (
+            request.auth.token.email == existing().participantEmails[1]
+            && incoming().unreadCount1 == 0
+            && incoming().diff(existing()).affectedKeys().hasOnly(['unreadCount1', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: conversations/{conversationId}/messages/{messageId}
+      // -----------------------------------------------------------------------
+      match /messages/{messageId} {
+        allow get: if isValidConversationId(conversationId)
+          && isValidId(messageId)
+          && isAuthorizedEmployee()
+          && request.auth.token.email in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantEmails;
+
+        allow list: if isValidConversationId(conversationId)
+          && isAuthorizedEmployee()
+          && request.auth.token.email in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantEmails;
+
+        allow create: if isValidConversationId(conversationId)
+          && isValidId(messageId)
+          && isAuthorizedEmployee()
+          && isValidChatMessage(incoming())
+          && incoming().createdAt == request.time
+          && request.auth.token.email in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantEmails
+          && getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.lastSenderEmail == request.auth.token.email
+          && getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.lastMessageAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

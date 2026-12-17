@@ -4,6 +4,8 @@ import { BRAND_LOGO, BRAND_NAME } from '../data/greenlandContent';
 
 interface NavbarProps {
   onNavigateContact: () => void;
+  onOpenInternalChat: () => void;
+  unreadCount?: number;
 }
 
 const NAV_LINKS = [
@@ -13,7 +15,11 @@ const NAV_LINKS = [
   { href: '#contact', id: 'contact', label: 'Contact' },
 ];
 
-export function Navbar({ onNavigateContact }: NavbarProps) {
+export function Navbar({
+  onNavigateContact,
+  onOpenInternalChat,
+  unreadCount = 0,
+}: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('accueil');
@@ -110,6 +116,25 @@ export function Navbar({ onNavigateContact }: NavbarProps) {
               </a>
             );
           })}
+          <button
+            type="button"
+            onClick={onOpenInternalChat}
+            className="group relative inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-[#0E3F1E] whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#498E22] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#59A92C]"
+          >
+            <span>Espace interne</span>
+            {unreadCount > 0 && (
+              <span
+                aria-label={`${unreadCount} message(s) interne(s) non lu(s)`}
+                className="text-xs font-bold tabular-nums text-[#3A7D23]"
+              >
+                ({unreadCount})
+              </span>
+            )}
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-gradient-to-r from-[#59A92C] to-[#0E3F1E] transition-transform duration-200 group-hover:scale-x-100"
+            />
+          </button>
         </nav>
 
         {/* Zone 3: Leaf-green to dark-forest gradient CTA button + mobile menu trigger */}
@@ -155,6 +180,21 @@ export function Navbar({ onNavigateContact }: NavbarProps) {
                 {link.label}
               </a>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenInternalChat();
+              }}
+              className="flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-base font-semibold text-[#0E3F1E] transition-colors hover:bg-[#DFECD6]"
+            >
+              <span>Espace interne</span>
+              {unreadCount > 0 && (
+                <span className="text-sm font-bold tabular-nums text-[#3A7D23]">
+                  ({unreadCount})
+                </span>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => {
