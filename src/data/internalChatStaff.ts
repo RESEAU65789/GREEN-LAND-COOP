@@ -115,6 +115,8 @@ export function buildPrivateConversationMeta(
   };
 }
 
+export const OFFICIAL_COMPANY_MAILBOX = 'contact@greenhandcoopca.com';
+
 export function formatChatTimestamp(date: Date | null): string {
   if (!date) return 'Envoi...';
 
@@ -142,4 +144,15 @@ export function formatChatTimestamp(date: Date | null): string {
   }).format(date);
 
   return `${datePart} · ${timePart}`;
+}
+
+export function formatMailDateTime(date: Date | null): string {
+  if (!date) return 'En cours...';
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
 }

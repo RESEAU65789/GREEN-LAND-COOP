@@ -258,6 +258,208 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "MailMessage": {
+      "title": "MailMessage",
+      "description": "E-mail professionnel entrant, sortant ou brouillon stocké dans la boîte de l'employé ou dans la boîte partagée contact@greenhandcoopca.com.",
+      "type": "object",
+      "properties": {
+        "mailboxAddress": {
+          "type": "string",
+          "format": "email",
+          "minLength": 10,
+          "maxLength": 80,
+          "enum": [
+            "directeur@greenhandcoopca.com",
+            "directrice@greenhandcoopca.com",
+            "assistante@greenhandcoopca.com",
+            "graphiste@greenhandcoopca.com",
+            "contact@greenhandcoopca.com"
+          ],
+          "description": "Boîte mail propriétaire du message."
+        },
+        "createdByEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Identifiant de l'employé auteur ou du worker de réception."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["inbound", "outbound"],
+          "description": "Sens réel du message (reçu de l'extérieur ou envoyé)."
+        },
+        "folder": {
+          "type": "string",
+          "enum": ["inbox", "sent", "drafts", "trash"],
+          "description": "Dossier actuel du message."
+        },
+        "isImportant": {
+          "type": "boolean",
+          "description": "Indique si le message est marqué comme important."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indique si le message a été lu."
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140,
+          "description": "Nom affiché de l'expéditeur."
+        },
+        "fromEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Adresse e-mail de l'expéditeur."
+        },
+        "toEmails": {
+          "type": "array",
+          "description": "Liste des adresses destinataires (max 20)."
+        },
+        "ccEmails": {
+          "type": "array",
+          "description": "Liste des adresses en copie (max 20)."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Objet de l'e-mail."
+        },
+        "snippet": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Aperçu court du contenu."
+        },
+        "textBody": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 50000,
+          "description": "Corps texte complet de l'e-mail."
+        },
+        "inReplyTo": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Identifiant Message-ID du message parent lors d'une réponse."
+        },
+        "externalMessageId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Identifiant RFC/Resend du message réel."
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["draft", "sent", "received", "failed"],
+          "description": "Statut réel de remise."
+        },
+        "attachmentCount": {
+          "type": "integer",
+          "description": "Nombre de pièces jointes associées."
+        },
+        "receivedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date et heure de réception ou d'envoi."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de mise à jour."
+        }
+      },
+      "required": [
+        "mailboxAddress",
+        "createdByEmail",
+        "direction",
+        "folder",
+        "isImportant",
+        "isRead",
+        "fromName",
+        "fromEmail",
+        "toEmails",
+        "ccEmails",
+        "subject",
+        "snippet",
+        "textBody",
+        "inReplyTo",
+        "externalMessageId",
+        "deliveryStatus",
+        "attachmentCount",
+        "receivedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MailAttachment": {
+      "title": "MailAttachment",
+      "description": "Pièce jointe associée à un e-mail professionnel (stockée sur R2 ou en ligne pour les fichiers légers).",
+      "type": "object",
+      "properties": {
+        "mailboxAddress": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 80,
+          "description": "Boîte mail propriétaire."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Nom du fichier."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "description": "Type MIME du fichier."
+        },
+        "size": {
+          "type": "integer",
+          "description": "Taille du fichier en octets."
+        },
+        "storageType": {
+          "type": "string",
+          "enum": ["inline", "r2"],
+          "description": "Mode de stockage du fichier."
+        },
+        "r2Key": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Clé Cloudflare R2 si stocké sur R2."
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 450000,
+          "description": "Contenu base64 pour les fichiers légers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date de création."
+        }
+      },
+      "required": [
+        "mailboxAddress",
+        "fileName",
+        "mimeType",
+        "size",
+        "storageType",
+        "r2Key",
+        "dataUrl",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -284,6 +486,18 @@
         "$ref": "#/entities/ChatMessage"
       },
       "description": "Sous-collection de messages privés d'une conversation, réservée aux deux participants de la conversation parente."
+    },
+    "/mailMessages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/MailMessage"
+      },
+      "description": "Messages de la messagerie professionnelle GREEN HAND (boîtes individuelles et boîte officielle contact@greenhandcoopca.com)."
+    },
+    "/mailMessages/{messageId}/attachments/{attachmentId}": {
+      "schema": {
+        "$ref": "#/entities/MailAttachment"
+      },
+      "description": "Pièces jointes des e-mails professionnels."
     }
   }
 }

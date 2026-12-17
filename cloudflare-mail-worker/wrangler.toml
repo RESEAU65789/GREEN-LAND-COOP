@@ -1,0 +1,28 @@
+name = "greenhand-mail-worker"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[vars]
+OFFICIAL_MAILBOX = "contact@greenhandcoopca.com"
+ALLOWED_ORIGINS = "https://greenhandcoopca.com,https://www.greenhandcoopca.com,http://localhost:3000"
+
+# Base de données Cloudflare D1 (100 % Cloudflare) :
+# Initialiser le schéma avec :
+# npx wrangler d1 execute greenhand-mail-db --remote --file=./schema.sql
+[[d1_databases]]
+binding = "MAIL_DB"
+database_name = "greenhand-mail-db"
+database_id = "fc009810-8a24-495a-ba64-3c35615452bd"
+
+# Optionnel mais recommandé pour les pièces jointes > 150 Ko (jusqu'à 5 Mo) :
+# 1. Exécutez : npx wrangler r2 bucket create greenhand-mail-attachments
+# 2. Décommentez les 3 lignes ci-dessous :
+# [[r2_buckets]]
+# binding = "MAIL_ATTACHMENTS"
+# bucket_name = "greenhand-mail-attachments"
+
+# Secrets obligatoires à enregistrer via Wrangler (ne jamais mettre dans ce fichier) :
+# npx wrangler secret put RESEND_API_KEY
+# npx wrangler secret put SESSION_SECRET
+# Optionnel (code requis lors de la première activation des comptes) :
+# npx wrangler secret put ADMIN_SETUP_CODE

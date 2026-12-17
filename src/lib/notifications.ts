@@ -2,11 +2,12 @@ const SOUND_PREF_KEY = 'greenhand_chat_sound_enabled';
 
 let sharedAudioCtx: AudioContext | null = null;
 
-export interface InAppMessageAlert {
+export interface InAppMailAlert {
   id: string;
-  senderRole: string;
-  senderSlug: string;
-  conversationId: string;
+  messageId: string;
+  mailboxAddress: string;
+  senderLabel: string;
+  subject: string;
   preview: string;
 }
 

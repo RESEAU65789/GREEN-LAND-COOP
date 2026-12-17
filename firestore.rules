@@ -390,5 +390,250 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // -------------------------------------------------------------------------
+    // Messagerie professionnelle : mailMessages/{messageId} & attachments
+    // -------------------------------------------------------------------------
+    function isAllowedMailbox(mailboxAddress) {
+      return mailboxAddress is string
+        && mailboxAddress.size() >= 10
+        && mailboxAddress.size() <= 80
+        && mailboxAddress in [
+          'directeur@greenhandcoopca.com',
+          'directrice@greenhandcoopca.com',
+          'assistante@greenhandcoopca.com',
+          'graphiste@greenhandcoopca.com',
+          'contact@greenhandcoopca.com'
+        ];
+    }
+
+    function canAccessMailbox(mailboxAddress) {
+      return isAuthorizedEmployee()
+        && isAllowedMailbox(mailboxAddress)
+        && (
+          mailboxAddress == request.auth.token.email ||
+          mailboxAddress == 'contact@greenhandcoopca.com'
+        );
+    }
+
+    function isValidEmailList(listVal) {
+      return listVal is list
+        && listVal.size() <= 20
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 160));
+    }
+
+    function isValidMailMessage(data) {
+      return data.keys().hasAll([
+          'mailboxAddress',
+          'createdByEmail',
+          'direction',
+          'folder',
+          'isImportant',
+          'isRead',
+          'fromName',
+          'fromEmail',
+          'toEmails',
+          'ccEmails',
+          'subject',
+          'snippet',
+          'textBody',
+          'inReplyTo',
+          'externalMessageId',
+          'deliveryStatus',
+          'attachmentCount',
+          'receivedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'mailboxAddress',
+          'createdByEmail',
+          'direction',
+          'folder',
+          'isImportant',
+          'isRead',
+          'fromName',
+          'fromEmail',
+          'toEmails',
+          'ccEmails',
+          'subject',
+          'snippet',
+          'textBody',
+          'inReplyTo',
+          'externalMessageId',
+          'deliveryStatus',
+          'attachmentCount',
+          'receivedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isAllowedMailbox(data.mailboxAddress)
+        && data.createdByEmail is string
+        && data.createdByEmail.size() <= 120
+        && data.direction in ['inbound', 'outbound']
+        && data.folder in ['inbox', 'sent', 'drafts', 'trash']
+        && data.isImportant is bool
+        && data.isRead is bool
+        && data.fromName is string
+        && data.fromName.size() <= 140
+        && data.fromEmail is string
+        && data.fromEmail.size() >= 3
+        && data.fromEmail.size() <= 160
+        && isValidEmailList(data.toEmails)
+        && isValidEmailList(data.ccEmails)
+        && data.subject is string
+        && data.subject.size() <= 240
+        && data.snippet is string
+        && data.snippet.size() <= 240
+        && data.textBody is string
+        && data.textBody.size() <= 50000
+        && data.inReplyTo is string
+        && data.inReplyTo.size() <= 240
+        && data.externalMessageId is string
+        && data.externalMessageId.size() <= 240
+        && data.deliveryStatus in ['draft', 'sent', 'received', 'failed']
+        && data.attachmentCount is int
+        && data.attachmentCount >= 0
+        && data.attachmentCount <= 10
+        && data.receivedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMailAttachment(data) {
+      return data.keys().hasAll([
+          'mailboxAddress',
+          'fileName',
+          'mimeType',
+          'size',
+          'storageType',
+          'r2Key',
+          'dataUrl',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'mailboxAddress',
+          'fileName',
+          'mimeType',
+          'size',
+          'storageType',
+          'r2Key',
+          'dataUrl',
+          'createdAt'
+        ])
+        && isAllowedMailbox(data.mailboxAddress)
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 140
+        && isAllowedAttachmentType(data.mimeType)
+        && data.size is int
+        && data.size >= 1
+        && data.size <= 307200
+        && data.storageType == 'inline'
+        && data.r2Key is string
+        && data.r2Key.size() == 0
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 10
+        && data.dataUrl.size() <= 450000
+        && data.dataUrl.matches('^data:(image\\/(jpeg|png|webp|gif)|application\\/pdf|text\\/(plain|csv)|application\\/msword|application\\/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet)|application\\/vnd\\.ms-excel);base64,[A-Za-z0-9+/=]+$')
+        && data.createdAt is timestamp;
+    }
+
+    match /mailMessages/{messageId} {
+      allow get: if isValidId(messageId)
+        && canAccessMailbox(existing().mailboxAddress);
+
+      allow list: if isAuthorizedEmployee()
+        && (
+          resource.data.mailboxAddress == request.auth.token.email ||
+          resource.data.mailboxAddress == 'contact@greenhandcoopca.com'
+        );
+
+      // Clients may only create drafts; real inbound/sent emails are written exclusively by the trusted mail Worker.
+      allow create: if isValidId(messageId)
+        && isValidMailMessage(incoming())
+        && canAccessMailbox(incoming().mailboxAddress)
+        && incoming().createdByEmail == request.auth.token.email
+        && incoming().direction == 'outbound'
+        && incoming().folder == 'drafts'
+        && incoming().deliveryStatus == 'draft'
+        && incoming().fromEmail == incoming().mailboxAddress
+        && incoming().externalMessageId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().receivedAt == request.time;
+
+      allow update: if isValidId(messageId)
+        && isValidMailMessage(incoming())
+        && canAccessMailbox(existing().mailboxAddress)
+        && incoming().mailboxAddress == existing().mailboxAddress
+        && incoming().createdByEmail == existing().createdByEmail
+        && incoming().direction == existing().direction
+        && incoming().fromName == existing().fromName
+        && incoming().fromEmail == existing().fromEmail
+        && incoming().inReplyTo == existing().inReplyTo
+        && incoming().externalMessageId == existing().externalMessageId
+        && incoming().createdAt == existing().createdAt
+        && incoming().receivedAt == existing().receivedAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['folder', 'isRead', 'isImportant', 'updatedAt'])
+            && incoming().deliveryStatus == existing().deliveryStatus
+            && (existing().folder == 'drafts' || incoming().folder != 'drafts')
+          ) ||
+          (
+            existing().folder == 'drafts'
+            && incoming().folder == 'drafts'
+            && incoming().deliveryStatus == 'draft'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'toEmails',
+              'ccEmails',
+              'subject',
+              'snippet',
+              'textBody',
+              'attachmentCount',
+              'isRead',
+              'isImportant',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(messageId)
+        && canAccessMailbox(existing().mailboxAddress)
+        && (existing().folder == 'trash' || existing().folder == 'drafts');
+
+      match /attachments/{attachmentId} {
+        allow get, list: if isValidId(messageId)
+          && isAuthorizedEmployee()
+          && (
+            get(/databases/$(database)/documents/mailMessages/$(messageId)).data.mailboxAddress == request.auth.token.email ||
+            get(/databases/$(database)/documents/mailMessages/$(messageId)).data.mailboxAddress == 'contact@greenhandcoopca.com'
+          );
+
+        allow create: if isValidId(messageId)
+          && isValidId(attachmentId)
+          && isValidMailAttachment(incoming())
+          && canAccessMailbox(incoming().mailboxAddress)
+          && get(/databases/$(database)/documents/mailMessages/$(messageId)).data.mailboxAddress == incoming().mailboxAddress
+          && get(/databases/$(database)/documents/mailMessages/$(messageId)).data.folder == 'drafts'
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isValidId(messageId)
+          && isValidId(attachmentId)
+          && isAuthorizedEmployee()
+          && (
+            get(/databases/$(database)/documents/mailMessages/$(messageId)).data.mailboxAddress == request.auth.token.email ||
+            get(/databases/$(database)/documents/mailMessages/$(messageId)).data.mailboxAddress == 'contact@greenhandcoopca.com'
+          )
+          && (
+            get(/databases/$(database)/documents/mailMessages/$(messageId)).data.folder == 'drafts' ||
+            get(/databases/$(database)/documents/mailMessages/$(messageId)).data.folder == 'trash'
+          );
+      }
+    }
   }
 }

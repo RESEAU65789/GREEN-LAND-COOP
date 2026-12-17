@@ -76,7 +76,7 @@ export function Footer({ onOpenInternalChat }: FooterProps) {
                   onClick={onOpenInternalChat}
                   className="text-left transition-colors hover:text-[#0E3F1E]"
                 >
-                  Espace discussion interne
+                  Messagerie professionnelle
                 </button>
               </li>
             </ul>
