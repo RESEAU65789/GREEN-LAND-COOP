@@ -4,6 +4,7 @@ compatibility_date = "2025-04-01"
 
 [vars]
 OFFICIAL_MAILBOX = "contact@greenhandcoopca.com"
+FIREBASE_PROJECT_ID = "balmy-future-33rp2"
 ALLOWED_ORIGINS = "https://greenhandcoopca.com,https://www.greenhandcoopca.com,http://localhost:3000"
 
 # Base de données Cloudflare D1 (100 % Cloudflare) :

@@ -15,8 +15,9 @@ import { BackToTopButton } from './components/BackToTopButton';
 import {
   MailWorkspaceModal,
   useMailSession,
+  type WorkspaceSection,
 } from './components/MailWorkspaceModal';
-import { getStaffFromHostname } from './data/internalChatStaff';
+import { getStaffBySlug, getStaffFromHostname, type StaffSlug } from './data/internalChatStaff';
 
 export default function App() {
   const [selectedInquiryTopic, setSelectedInquiryTopic] = useState<string>('');
@@ -33,17 +34,27 @@ export default function App() {
       params.has('mail')
     );
   });
-  const [requestedMessageId, setRequestedMessageId] = useState<string | null>(() => {
+  const [requestedSection, setRequestedSection] = useState<WorkspaceSection | null>(null);
+  const [requestedInquiryId, setRequestedInquiryId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     return new URLSearchParams(window.location.search).get('mail');
   });
+  const [requestedPeerSlug, setRequestedPeerSlug] = useState<StaffSlug | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const chatParam = new URLSearchParams(window.location.search).get('chat');
+    return getStaffBySlug(chatParam)?.slug ?? null;
+  });
 
   const {
+    authReady,
     session,
-    setSession,
     markPasswordChanged,
-    messages,
-    refreshMessages,
+    inquiries,
+    mailMessages,
+    conversations,
+    backendHealth,
+    refreshingWorkerMail,
+    refreshWorkerMessages,
     totalUnreadCount,
     soundEnabled,
     inAppAlert,
@@ -55,14 +66,20 @@ export default function App() {
     const syncUrl = () => {
       const params = new URLSearchParams(window.location.search);
       const mailParam = params.get('mail');
+      const chatParam = params.get('chat');
+      const matchedPeer = getStaffBySlug(chatParam);
+
       if (mailParam) {
-        setRequestedMessageId(mailParam);
+        setRequestedInquiryId(mailParam);
+        setIsMailOpen(true);
+      } else if (matchedPeer) {
+        setRequestedPeerSlug(matchedPeer.slug);
+        setRequestedSection('internal_chat');
         setIsMailOpen(true);
       } else if (
         window.location.hash.startsWith('#chat-interne') ||
         window.location.hash.startsWith('#messagerie') ||
         params.has('espace') ||
-        params.has('chat') ||
         getStaffFromHostname(window.location.hostname)
       ) {
         setIsMailOpen(true);
@@ -109,7 +126,16 @@ export default function App() {
 
   const handleOpenAlertMessage = () => {
     if (!inAppAlert) return;
-    setRequestedMessageId(inAppAlert.messageId);
+    if (inAppAlert.kind === 'internal' && inAppAlert.peerSlug) {
+      const peer = getStaffBySlug(inAppAlert.peerSlug);
+      if (peer) {
+        setRequestedSection('internal_chat');
+        setRequestedPeerSlug(peer.slug);
+      }
+    } else if (inAppAlert.kind === 'inquiry') {
+      setRequestedSection('public_all');
+      setRequestedInquiryId(inAppAlert.messageId);
+    }
     setIsMailOpen(true);
     dismissInAppAlert();
   };
@@ -162,7 +188,7 @@ export default function App() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-display text-sm font-bold text-[#CBE86B]">
-                  Nouvel e-mail · {inAppAlert.senderLabel}
+                  {inAppAlert.senderLabel}
                 </span>
                 <span className="mt-0.5 block truncate text-xs font-semibold text-white">
                   {inAppAlert.subject}
@@ -189,12 +215,22 @@ export default function App() {
           isOpen={isMailOpen}
           onClose={handleCloseMail}
           session={session}
-          onSessionChange={setSession}
+          authReady={authReady}
           onPasswordChanged={markPasswordChanged}
-          messages={messages}
-          onRefreshMessages={refreshMessages}
-          requestedMessageId={requestedMessageId}
-          onClearRequestedMessage={() => setRequestedMessageId(null)}
+          inquiries={inquiries}
+          mailMessages={mailMessages}
+          conversations={conversations}
+          backendHealth={backendHealth}
+          refreshingMail={refreshingWorkerMail}
+          onRefreshMail={refreshWorkerMessages}
+          requestedSection={requestedSection}
+          requestedInquiryId={requestedInquiryId}
+          requestedPeerSlug={requestedPeerSlug}
+          onClearRequestedTarget={() => {
+            setRequestedSection(null);
+            setRequestedInquiryId(null);
+            setRequestedPeerSlug(null);
+          }}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
         />

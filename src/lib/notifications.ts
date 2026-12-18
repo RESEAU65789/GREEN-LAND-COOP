@@ -4,7 +4,9 @@ let sharedAudioCtx: AudioContext | null = null;
 
 export interface InAppMailAlert {
   id: string;
+  kind?: 'inquiry' | 'internal' | 'mail';
   messageId: string;
+  peerSlug?: string;
   mailboxAddress: string;
   senderLabel: string;
   subject: string;

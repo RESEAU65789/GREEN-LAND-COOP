@@ -6,20 +6,9 @@ import {
 
 export type MailFolder = 'inbox' | 'sent' | 'drafts' | 'trash';
 
-export interface StaffUserInfo {
-  email: string;
-  roleLabel: string;
-  isAdmin: boolean;
-  passwordChanged: boolean;
-}
-
-export interface MailUserSession {
-  token: string;
-  user: StaffUserInfo;
-}
-
 export interface MailMessageRecord {
   id: string;
+  source?: 'firestore' | 'worker';
   mailboxAddress: string;
   createdByEmail: string;
   direction: 'inbound' | 'outbound';
@@ -37,9 +26,9 @@ export interface MailMessageRecord {
   externalMessageId: string;
   deliveryStatus: 'draft' | 'sent' | 'received' | 'failed';
   attachmentCount: number;
-  receivedAt: string;
-  createdAt: string;
-  updatedAt: string;
+  receivedAt: Date | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
 }
 
 export interface MailAttachmentRecord {
@@ -51,14 +40,6 @@ export interface MailAttachmentRecord {
   storageType: 'inline' | 'r2';
   r2Key: string;
   dataUrl: string;
-}
-
-export interface TeamAccountStatus {
-  email: string;
-  roleLabel: string;
-  activated: boolean;
-  passwordChanged: boolean;
-  updatedAt: string | null;
 }
 
 export interface OutboundAttachmentPayload {
@@ -80,17 +61,6 @@ export interface SendRealEmailPayload {
   attachments: OutboundAttachmentPayload[];
 }
 
-export interface SaveDraftPayload {
-  draftId?: string;
-  mailboxAddress: string;
-  toEmails: string[];
-  ccEmails: string[];
-  subject: string;
-  textBody: string;
-  inReplyTo?: string;
-  attachments: OutboundAttachmentPayload[];
-}
-
 export interface SendRealEmailResult {
   messageId: string;
   externalMessageId: string;
@@ -98,17 +68,12 @@ export interface SendRealEmailResult {
 
 export interface MailBackendHealth {
   connected: boolean;
-  dbConfigured: boolean;
-  resendConfigured: boolean;
-  r2Configured: boolean;
-  sessionSecretConfigured: boolean;
-  setupCodeRequired: boolean;
-  hasClaimedAccounts: boolean;
+  inboundConnected: boolean;
   endpointUrl: string;
   reason?: string;
 }
 
-const MAX_EMAIL_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5 Mo via Resend / Worker R2
+const MAX_EMAIL_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
 const EXTENSION_TO_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -135,55 +100,15 @@ function buildApiUrl(path: string): string {
   return base ? `${base}${path}` : path;
 }
 
-async function parseWorkerJson<T>(response: Response, fallbackMessage: string): Promise<T> {
-  const contentType = response.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json')) {
-    throw new Error(
-      'Le Worker Cloudflare Mail (/api/mail/*) n’est pas encore déployé ou relié à votre site (VITE_MAIL_API_URL).',
-    );
-  }
-  const body = (await response.json()) as T & { error?: string };
-  if (!response.ok) {
-    throw new Error(body.error || fallbackMessage);
-  }
-  return body;
-}
-
-async function requestJson<T>(
-  path: string,
-  options: {
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-    token?: string;
-    body?: unknown;
-    fallbackError: string;
-  },
-): Promise<T> {
-  let response: Response;
-  try {
-    const headers: Record<string, string> = {};
-    if (options.token) {
-      headers.Authorization = `Bearer ${options.token}`;
-    }
-    if (options.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-    }
-    response = await fetch(buildApiUrl(path), {
-      method: options.method,
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      cache: 'no-store',
-    });
-  } catch {
-    throw new Error(
-      'Serveur Cloudflare Mail inaccessible : vérifiez le déploiement du Worker et la variable VITE_MAIL_API_URL.',
-    );
-  }
-
-  return parseWorkerJson<T>(response, options.fallbackError);
+function parseApiDate(raw: unknown): Date | null {
+  if (typeof raw !== 'string' || !raw) return null;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 export async function checkMailBackendHealth(): Promise<MailBackendHealth> {
   const endpointUrl = buildApiUrl('/api/mail/health');
+
   try {
     const response = await fetch(endpointUrl, {
       method: 'GET',
@@ -193,217 +118,214 @@ export async function checkMailBackendHealth(): Promise<MailBackendHealth> {
     if (!response.ok || !contentType.includes('application/json')) {
       return {
         connected: false,
-        dbConfigured: false,
-        resendConfigured: false,
-        r2Configured: false,
-        sessionSecretConfigured: false,
-        setupCodeRequired: false,
-        hasClaimedAccounts: false,
+        inboundConnected: false,
         endpointUrl,
         reason:
-          'Le Worker Cloudflare Mail n’est pas encore déployé ou relié (VITE_MAIL_API_URL / route /api/mail/*).',
+          'Passerelle e-mail Cloudflare non encore déployée ou reliée à ce domaine.',
       };
     }
+
     const data = (await response.json()) as {
       ok?: boolean;
       service?: string;
       dbConfigured?: boolean;
+      inboundReady?: boolean;
       resendConfigured?: boolean;
-      r2Configured?: boolean;
-      sessionSecretConfigured?: boolean;
-      setupCodeRequired?: boolean;
-      hasClaimedAccounts?: boolean;
     };
+
     if (!data.ok || data.service !== 'greenhand-mail') {
       return {
         connected: false,
-        dbConfigured: false,
-        resendConfigured: false,
-        r2Configured: false,
-        sessionSecretConfigured: false,
-        setupCodeRequired: false,
-        hasClaimedAccounts: false,
+        inboundConnected: false,
         endpointUrl,
-        reason: 'Service de messagerie non reconnu sur le point de terminaison.',
+        reason: 'Service de messagerie externe non reconnu sur le point de terminaison configuré.',
       };
     }
 
+    const inboundConnected = Boolean(data.dbConfigured && (data.inboundReady ?? true));
+    const outboundConnected = Boolean(inboundConnected && data.resendConfigured);
+
     let reason: string | undefined;
-    if (!data.dbConfigured) {
-      reason = 'Le Worker répond, mais la base Cloudflare D1 (MAIL_DB) n’est pas encore liée.';
-    } else if (!data.resendConfigured) {
+    if (!inboundConnected) {
+      reason = 'Worker actif, mais la base D1 (MAIL_DB) n’est pas encore liée.';
+    } else if (!outboundConnected) {
       reason =
-        'Base D1 prête, mais la clé secrète RESEND_API_KEY n’est pas encore configurée pour l’envoi réel.';
+        'Réception externe active. Ajoutez RESEND_API_KEY sur Cloudflare pour activer l’envoi direct depuis le site.';
     }
 
     return {
-      connected: Boolean(data.dbConfigured && data.resendConfigured),
-      dbConfigured: Boolean(data.dbConfigured),
-      resendConfigured: Boolean(data.resendConfigured),
-      r2Configured: Boolean(data.r2Configured),
-      sessionSecretConfigured: Boolean(data.sessionSecretConfigured),
-      setupCodeRequired: Boolean(data.setupCodeRequired),
-      hasClaimedAccounts: Boolean(data.hasClaimedAccounts),
+      connected: outboundConnected,
+      inboundConnected,
       endpointUrl,
       reason,
     };
   } catch {
     return {
       connected: false,
-      dbConfigured: false,
-      resendConfigured: false,
-      r2Configured: false,
-      sessionSecretConfigured: false,
-      setupCodeRequired: false,
-      hasClaimedAccounts: false,
+      inboundConnected: false,
       endpointUrl,
       reason:
-        'Impossible de joindre le Worker Cloudflare Mail (configuration Cloudflare D1 / Resend en attente).',
+        'Serveur de messagerie externe inaccessible pour le moment.',
     };
   }
 }
 
-export async function loginStaffMember(
-  email: string,
-  password: string,
-): Promise<MailUserSession> {
-  return requestJson<MailUserSession>('/api/mail/auth/login', {
-    method: 'POST',
-    body: { email, password },
-    fallbackError: 'Impossible de vous connecter à la messagerie.',
-  });
-}
-
-export async function bootstrapFirstAccount(
-  email: string,
-  password: string,
-  setupCode?: string,
-): Promise<MailUserSession> {
-  return requestJson<MailUserSession>('/api/mail/auth/bootstrap', {
-    method: 'POST',
-    body: { email, password, setupCode },
-    fallbackError: 'Impossible d’activer ce compte administrateur.',
-  });
-}
-
-export async function changeStaffPassword(
-  token: string,
-  currentPassword: string,
-  newPassword: string,
-): Promise<void> {
-  await requestJson<{ ok: boolean }>('/api/mail/auth/change-password', {
-    method: 'POST',
-    token,
-    body: { currentPassword, newPassword },
-    fallbackError: 'Impossible de modifier le mot de passe.',
-  });
-}
-
-export async function fetchTeamAccounts(token: string): Promise<TeamAccountStatus[]> {
-  const data = await requestJson<{ accounts: TeamAccountStatus[] }>('/api/mail/team', {
+export async function fetchWorkerMailMessages(
+  firebaseIdToken: string,
+): Promise<MailMessageRecord[]> {
+  const response = await fetch(buildApiUrl('/api/mail/messages'), {
     method: 'GET',
-    token,
-    fallbackError: 'Impossible de charger les accès de l’équipe.',
+    headers: {
+      Authorization: `Bearer ${firebaseIdToken}`,
+    },
+    cache: 'no-store',
   });
-  return data.accounts || [];
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    throw new Error('Passerelle e-mail indisponible.');
+  }
+  const body = (await response.json()) as {
+    error?: string;
+    messages?: Array<Record<string, unknown>>;
+  };
+  if (!response.ok) {
+    throw new Error(body.error || 'Impossible de synchroniser les e-mails externes.');
+  }
+
+  return (body.messages || []).map((row) => ({
+    id: String(row.id ?? ''),
+    source: 'worker',
+    mailboxAddress: String(row.mailboxAddress ?? ''),
+    createdByEmail: String(row.createdByEmail ?? ''),
+    direction: row.direction === 'inbound' ? 'inbound' : 'outbound',
+    folder: (row.folder as MailFolder) || 'inbox',
+    isImportant: Boolean(row.isImportant),
+    isRead: Boolean(row.isRead),
+    fromName: String(row.fromName ?? ''),
+    fromEmail: String(row.fromEmail ?? ''),
+    toEmails: Array.isArray(row.toEmails) ? row.toEmails.map(String) : [],
+    ccEmails: Array.isArray(row.ccEmails) ? row.ccEmails.map(String) : [],
+    subject: String(row.subject ?? ''),
+    snippet: String(row.snippet ?? ''),
+    textBody: String(row.textBody ?? ''),
+    inReplyTo: String(row.inReplyTo ?? ''),
+    externalMessageId: String(row.externalMessageId ?? ''),
+    deliveryStatus: (row.deliveryStatus as MailMessageRecord['deliveryStatus']) || 'received',
+    attachmentCount: Number(row.attachmentCount ?? 0),
+    receivedAt: parseApiDate(row.receivedAt),
+    createdAt: parseApiDate(row.createdAt),
+    updatedAt: parseApiDate(row.updatedAt),
+  }));
 }
 
-export async function provisionTeamMember(
-  token: string,
-  targetEmail: string,
-  temporaryPassword: string,
-): Promise<void> {
-  await requestJson<{ ok: boolean }>('/api/mail/team/provision', {
-    method: 'POST',
-    token,
-    body: { targetEmail, temporaryPassword },
-    fallbackError: 'Impossible d’initialiser ce compte.',
-  });
-}
-
-export async function fetchMailMessages(token: string): Promise<MailMessageRecord[]> {
-  const data = await requestJson<{ messages: MailMessageRecord[] }>('/api/mail/messages', {
-    method: 'GET',
-    token,
-    fallbackError: 'Impossible de charger les messages.',
-  });
-  return data.messages || [];
-}
-
-export async function fetchMessageAttachments(
-  token: string,
+export async function fetchWorkerMessageAttachments(
+  firebaseIdToken: string,
   messageId: string,
 ): Promise<MailAttachmentRecord[]> {
-  const data = await requestJson<{ attachments: MailAttachmentRecord[] }>(
-    `/api/mail/messages/${encodeURIComponent(messageId)}/attachments`,
+  const response = await fetch(
+    buildApiUrl(`/api/mail/messages/${encodeURIComponent(messageId)}/attachments`),
     {
       method: 'GET',
-      token,
-      fallbackError: 'Impossible de charger les pièces jointes.',
+      headers: {
+        Authorization: `Bearer ${firebaseIdToken}`,
+      },
+      cache: 'no-store',
     },
   );
-  return data.attachments || [];
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    throw new Error('Impossible de charger les pièces jointes.');
+  }
+  const body = (await response.json()) as {
+    error?: string;
+    attachments?: MailAttachmentRecord[];
+  };
+  if (!response.ok) {
+    throw new Error(body.error || 'Impossible de charger les pièces jointes.');
+  }
+  return body.attachments || [];
 }
 
-export async function saveMailDraft(
-  token: string,
-  payload: SaveDraftPayload,
-): Promise<string> {
-  const data = await requestJson<{ draftId: string }>('/api/mail/drafts', {
-    method: 'POST',
-    token,
-    body: payload,
-    fallbackError: 'Impossible d’enregistrer le brouillon.',
-  });
-  return data.draftId;
-}
-
-export async function updateMailMessage(
-  token: string,
+export async function updateWorkerMailMessage(
+  firebaseIdToken: string,
   messageId: string,
   patch: { folder?: MailFolder; isImportant?: boolean; isRead?: boolean },
 ): Promise<void> {
-  await requestJson<{ ok: boolean }>(
-    `/api/mail/messages/${encodeURIComponent(messageId)}`,
+  const response = await fetch(
+    buildApiUrl(`/api/mail/messages/${encodeURIComponent(messageId)}`),
     {
       method: 'PATCH',
-      token,
-      body: patch,
-      fallbackError: 'Impossible de mettre à jour ce message.',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${firebaseIdToken}`,
+      },
+      body: JSON.stringify(patch),
     },
   );
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || 'Impossible de mettre à jour cet e-mail.');
+  }
 }
 
-export async function deleteMailMessageForever(
-  token: string,
+export async function deleteWorkerMailMessage(
+  firebaseIdToken: string,
   messageId: string,
 ): Promise<void> {
-  await requestJson<{ ok: boolean }>(
-    `/api/mail/messages/${encodeURIComponent(messageId)}`,
+  const response = await fetch(
+    buildApiUrl(`/api/mail/messages/${encodeURIComponent(messageId)}`),
     {
       method: 'DELETE',
-      token,
-      fallbackError: 'Impossible de supprimer définitivement ce message.',
+      headers: {
+        Authorization: `Bearer ${firebaseIdToken}`,
+      },
     },
   );
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || 'Impossible de supprimer cet e-mail.');
+  }
 }
 
 export async function sendRealEmail(
-  token: string,
+  firebaseIdToken: string,
   payload: SendRealEmailPayload,
 ): Promise<SendRealEmailResult> {
-  const body = await requestJson<{
+  let response: Response;
+  try {
+    response = await fetch(buildApiUrl('/api/mail/send'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${firebaseIdToken}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(
+      'Service d’envoi e-mail externe inaccessible : aucun fournisseur SMTP/API n’est actif sur cette instance.',
+    );
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      'Aucune passerelle e-mail externe n’est déployée pour envoyer de vrais e-mails.',
+    );
+  }
+
+  const body = (await response.json()) as {
+    error?: string;
     messageId?: string;
     externalMessageId?: string;
-  }>('/api/mail/send', {
-    method: 'POST',
-    token,
-    body: payload,
-    fallbackError: 'Échec de l’envoi réel via le fournisseur mail.',
-  });
+  };
+
+  if (!response.ok) {
+    throw new Error(body.error || 'Échec de l’envoi via le fournisseur de messagerie externe.');
+  }
 
   if (!body.externalMessageId) {
-    throw new Error('Réponse incomplète du serveur d’envoi mail.');
+    throw new Error('Réponse incomplète du fournisseur de messagerie.');
   }
 
   return {
@@ -413,7 +335,7 @@ export async function sendRealEmail(
 }
 
 export async function downloadR2MailAttachment(
-  token: string,
+  firebaseIdToken: string,
   mailboxAddress: string,
   r2Key: string,
   fileName: string,
@@ -425,7 +347,7 @@ export async function downloadR2MailAttachment(
   const response = await fetch(buildApiUrl(`/api/mail/attachment?${params.toString()}`), {
     method: 'GET',
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${firebaseIdToken}`,
     },
   });
 

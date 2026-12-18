@@ -1,17 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ArrowRight, Check, CheckCircle2, Copy, Mail, Phone, Send } from 'lucide-react';
 import { CONTACT_INFO, SPICE_JARS } from '../data/greenlandContent';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { BotanicalStemAccent } from './BotanicalStemAccent';
 
 interface ContactSectionProps {
   preselectedTopic: string;
 }
 
+type InquiryCategory = 'client' | 'prospect' | 'fournisseur' | 'partenaire' | 'commande' | 'autre';
+
 interface FormState {
   fullName: string;
   organization: string;
   email: string;
+  category: InquiryCategory;
   topic: string;
   message: string;
 }
@@ -20,6 +25,7 @@ interface FormErrors {
   fullName?: string;
   email?: string;
   message?: string;
+  submit?: string;
 }
 
 export function ContactSection({ preselectedTopic }: ContactSectionProps) {
@@ -27,11 +33,13 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
     fullName: '',
     organization: '',
     email: '',
+    category: 'client',
     topic: preselectedTopic || 'Informations générales sur Green Hand COOP CA',
     message: '',
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitting, setSubmitting] = useState(false);
   const [submittedData, setSubmittedData] = useState<FormState | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
@@ -39,6 +47,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
     if (preselectedTopic) {
       setForm((prev) => ({
         ...prev,
+        category: 'commande',
         topic: preselectedTopic,
       }));
       setSubmittedData(null);
@@ -74,15 +83,55 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
     return nextErrors;
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
+
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
+
     setErrors({});
-    setSubmittedData({ ...form });
+    setSubmitting(true);
+
+    const inquiryRef = doc(collection(db, 'publicInquiries'));
+    const path = `publicInquiries/${inquiryRef.id}`;
+    try {
+      await setDoc(inquiryRef, {
+        mailboxAddress: CONTACT_INFO.email,
+        channel: 'site_form',
+        fullName: form.fullName.trim().slice(0, 120),
+        organization: form.organization.trim().slice(0, 120),
+        senderEmail: form.email.trim().toLowerCase().slice(0, 160),
+        topic: (form.topic.trim() || 'Informations générales sur Green Hand COOP CA').slice(0, 160),
+        message: form.message.trim().slice(0, 5000),
+        category: form.category,
+        triageStatus: 'nouveau',
+        assignedToEmail: '',
+        assignedToRole: '',
+        isImportant: false,
+        isRead: false,
+        replySummary: '',
+        repliedByEmail: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      setSubmittedData({ ...form });
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      } catch {
+        // Logged structurally by handleFirestoreError
+      }
+      setErrors({
+        submit:
+          'L’enregistrement en ligne est momentanément indisponible. Vous pouvez nous écrire directement à contact@greenhandcoopca.com.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const buildMailtoHref = (data: FormState) => {
@@ -90,6 +139,7 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
     const bodyLines = [
       `Nom : ${data.fullName}`,
       data.organization ? `Entreprise / Organisation : ${data.organization}` : '',
+      `Profil : ${data.category}`,
       `E-mail de réponse : ${data.email}`,
       `Objet : ${data.topic}`,
       '',
@@ -257,13 +307,13 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                     <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#59A92C] to-[#0E3F1E] text-white">
                       <Check className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span>Votre demande a bien été préparée</span>
+                    <span>Votre demande a bien été enregistrée</span>
                   </div>
                   <BotanicalStemAccent variant="light" className="mt-3" />
                   <p className="mt-3 text-sm leading-relaxed text-[#2C473A]">
                     Merci, <span className="font-semibold text-[#0E3F1E]">{submittedData.fullName}</span>.
-                    Votre message concernant « {submittedData.topic} » est prêt à être transmis à{' '}
-                    <span className="font-semibold text-[#0E3F1E]">{CONTACT_INFO.email}</span>.
+                    Votre message concernant « {submittedData.topic} » a bien été transmis à la boîte de réception{' '}
+                    <span className="font-semibold text-[#0E3F1E]">{CONTACT_INFO.email}</span> pour consultation et suivi par l’équipe GREEN HAND COOP CA.
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -274,17 +324,19 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                       className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:from-[#65BC34] hover:to-[#134F27]"
                     >
                       <Send className="h-4 w-4" aria-hidden="true" />
-                      <span>Envoyer via votre messagerie</span>
+                      <span>Envoyer aussi via votre messagerie</span>
                     </motion.a>
 
                     <button
                       type="button"
                       onClick={() => {
                         setSubmittedData(null);
+                        setErrors({});
                         setForm({
                           fullName: '',
                           organization: '',
                           email: '',
+                          category: 'client',
                           topic: 'Informations générales sur Green Hand COOP CA',
                           message: '',
                         });
@@ -404,41 +456,65 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
 
                     <div>
                       <label
-                        htmlFor="contact-topic"
+                        htmlFor="contact-category"
                         className="block text-sm font-semibold text-[#0E3F1E]"
                       >
-                        Objet de la demande
+                        Vous êtes / Type de demande
                       </label>
                       <select
-                        id="contact-topic"
-                        value={form.topic}
-                        onChange={(e) => setForm({ ...form, topic: e.target.value })}
+                        id="contact-category"
+                        value={form.category}
+                        onChange={(e) =>
+                          setForm({ ...form, category: e.target.value as InquiryCategory })
+                        }
                         className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#E2EED9] px-3.5 py-2.5 text-sm text-[#0E3F1E] transition-colors focus:border-[#59A92C] focus:bg-[#F7FBF3] focus:outline-2 focus:outline-offset-0 focus:outline-[#59A92C]"
                       >
-                        <option value="Informations générales sur Green Hand COOP CA">
-                          Informations générales sur Green Hand COOP CA
-                        </option>
-                        <option value="Culture et production de manioc">
-                          Culture et production de manioc
-                        </option>
-                        <option value="Cultures de plantain, maïs et autres productions">
-                          Cultures de plantain, maïs et autres productions
-                        </option>
-                        <option value="Élevage et production de poulets">
-                          Élevage et production de poulets
-                        </option>
-                        <optgroup label="Nos épices en bocal (80 g)">
-                          {SPICE_JARS.map((jar) => (
-                            <option key={jar.id} value={jar.inquiryTopic}>
-                              {jar.inquiryTopic}
-                            </option>
-                          ))}
-                        </optgroup>
-                        <option value="Partenariat agricole ou commercial">
-                          Partenariat agricole ou commercial
-                        </option>
+                        <option value="client">Client</option>
+                        <option value="prospect">Prospect</option>
+                        <option value="fournisseur">Fournisseur</option>
+                        <option value="partenaire">Partenaire</option>
+                        <option value="commande">Commande / Devis</option>
+                        <option value="autre">Autre</option>
                       </select>
                     </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-topic"
+                      className="block text-sm font-semibold text-[#0E3F1E]"
+                    >
+                      Objet de la demande
+                    </label>
+                    <select
+                      id="contact-topic"
+                      value={form.topic}
+                      onChange={(e) => setForm({ ...form, topic: e.target.value })}
+                      className="mt-1.5 block min-h-11 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#E2EED9] px-3.5 py-2.5 text-sm text-[#0E3F1E] transition-colors focus:border-[#59A92C] focus:bg-[#F7FBF3] focus:outline-2 focus:outline-offset-0 focus:outline-[#59A92C]"
+                    >
+                      <option value="Informations générales sur Green Hand COOP CA">
+                        Informations générales sur Green Hand COOP CA
+                      </option>
+                      <option value="Culture et production de manioc">
+                        Culture et production de manioc
+                      </option>
+                      <option value="Cultures de plantain, maïs et autres productions">
+                        Cultures de plantain, maïs et autres productions
+                      </option>
+                      <option value="Élevage et production de poulets">
+                        Élevage et production de poulets
+                      </option>
+                      <optgroup label="Nos épices en bocal (80 g)">
+                        {SPICE_JARS.map((jar) => (
+                          <option key={jar.id} value={jar.inquiryTopic}>
+                            {jar.inquiryTopic}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <option value="Partenariat agricole ou commercial">
+                        Partenariat agricole ou commercial
+                      </option>
+                    </select>
                   </div>
 
                   <div>
@@ -479,17 +555,27 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
                     )}
                   </div>
 
+                  {errors.submit && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
+                    >
+                      {errors.submit}
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                     <p className="text-xs text-[#4B6659]">
-                      Destinataire direct : {CONTACT_INFO.email}
+                      Boîte officielle destinataire : {CONTACT_INFO.email}
                     </p>
                     <motion.button
                       type="submit"
-                      whileHover={{ scale: 1.015 }}
-                      whileTap={{ scale: 0.985 }}
-                      className="group inline-flex min-h-12 items-center gap-3 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white whitespace-nowrap shrink-0 shadow-md transition-all duration-200 hover:from-[#65BC34] hover:via-[#438D26] hover:to-[#134F27] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E]"
+                      disabled={submitting}
+                      whileHover={submitting ? undefined : { scale: 1.015 }}
+                      whileTap={submitting ? undefined : { scale: 0.985 }}
+                      className="group inline-flex min-h-12 items-center gap-3 rounded-xl bg-gradient-to-r from-[#59A92C] via-[#3A7D23] to-[#0E3F1E] py-1.5 pr-1.5 pl-5 text-sm font-semibold text-white whitespace-nowrap shrink-0 shadow-md transition-all duration-200 hover:from-[#65BC34] hover:via-[#438D26] hover:to-[#134F27] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E3F1E] disabled:cursor-not-allowed disabled:opacity-65"
                     >
-                      <span>Envoyer la demande</span>
+                      <span>{submitting ? 'Enregistrement...' : 'Envoyer la demande'}</span>
                       <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#082312]/90 text-white transition-transform duration-150 group-hover:translate-x-0.5">
                         <Send className="h-4 w-4" aria-hidden="true" />
                       </span>

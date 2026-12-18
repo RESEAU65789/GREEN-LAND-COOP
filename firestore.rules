@@ -635,5 +635,130 @@ service cloud.firestore {
           );
       }
     }
+
+    // -------------------------------------------------------------------------
+    // Boîte publique contact@greenhandcoopca.com : publicInquiries/{inquiryId}
+    // -------------------------------------------------------------------------
+    function isValidPublicInquiry(data) {
+      return data.keys().hasAll([
+          'mailboxAddress',
+          'channel',
+          'fullName',
+          'organization',
+          'senderEmail',
+          'topic',
+          'message',
+          'category',
+          'triageStatus',
+          'assignedToEmail',
+          'assignedToRole',
+          'isImportant',
+          'isRead',
+          'replySummary',
+          'repliedByEmail',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'mailboxAddress',
+          'channel',
+          'fullName',
+          'organization',
+          'senderEmail',
+          'topic',
+          'message',
+          'category',
+          'triageStatus',
+          'assignedToEmail',
+          'assignedToRole',
+          'isImportant',
+          'isRead',
+          'replySummary',
+          'repliedByEmail',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.mailboxAddress == 'contact@greenhandcoopca.com'
+        && data.channel in ['site_form', 'external_mail']
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.organization is string
+        && data.organization.size() <= 120
+        && data.senderEmail is string
+        && data.senderEmail.size() >= 5
+        && data.senderEmail.size() <= 160
+        && data.senderEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.topic is string
+        && data.topic.size() >= 2
+        && data.topic.size() <= 160
+        && data.message is string
+        && data.message.size() >= 10
+        && data.message.size() <= 5000
+        && data.category in ['client', 'prospect', 'fournisseur', 'partenaire', 'commande', 'autre']
+        && data.triageStatus in ['nouveau', 'en_cours', 'repondu', 'archive']
+        && data.assignedToEmail is string
+        && data.assignedToEmail.size() <= 80
+        && data.assignedToRole is string
+        && data.assignedToRole.size() <= 32
+        && (
+          (data.assignedToEmail == '' && data.assignedToRole == '') ||
+          (isAllowedStaffEmail(data.assignedToEmail) && data.assignedToRole == roleForEmail(data.assignedToEmail))
+        )
+        && data.isImportant is bool
+        && data.isRead is bool
+        && data.replySummary is string
+        && data.replySummary.size() <= 4000
+        && data.repliedByEmail is string
+        && data.repliedByEmail.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /publicInquiries/{inquiryId} {
+      allow get, list: if isAuthorizedEmployee();
+
+      allow create: if isValidId(inquiryId)
+        && isValidPublicInquiry(incoming())
+        && incoming().channel == 'site_form'
+        && incoming().triageStatus == 'nouveau'
+        && incoming().assignedToEmail == ''
+        && incoming().assignedToRole == ''
+        && incoming().isImportant == false
+        && incoming().isRead == false
+        && incoming().replySummary == ''
+        && incoming().repliedByEmail == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(inquiryId)
+        && isAuthorizedEmployee()
+        && isValidPublicInquiry(incoming())
+        && incoming().mailboxAddress == existing().mailboxAddress
+        && incoming().channel == existing().channel
+        && incoming().fullName == existing().fullName
+        && incoming().organization == existing().organization
+        && incoming().senderEmail == existing().senderEmail
+        && incoming().topic == existing().topic
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (incoming().repliedByEmail == '' || incoming().repliedByEmail == request.auth.token.email)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category',
+          'triageStatus',
+          'assignedToEmail',
+          'assignedToRole',
+          'isImportant',
+          'isRead',
+          'replySummary',
+          'repliedByEmail',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(inquiryId)
+        && isAuthorizedEmployee()
+        && existing().triageStatus == 'archive';
+    }
   }
 }

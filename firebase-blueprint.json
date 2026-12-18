@@ -460,6 +460,130 @@
         "dataUrl",
         "createdAt"
       ]
+    },
+    "PublicInquiry": {
+      "title": "PublicInquiry",
+      "description": "Demande externe destinée à l'adresse publique contact@greenhandcoopca.com (consultable, classable et attribuable par les 4 comptes internes).",
+      "type": "object",
+      "properties": {
+        "mailboxAddress": {
+          "type": "string",
+          "format": "email",
+          "enum": ["contact@greenhandcoopca.com"],
+          "description": "Boîte publique officielle destinataire."
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["site_form", "external_mail"],
+          "description": "Canal d'origine de la demande externe."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nom complet du client, prospect, fournisseur ou partenaire."
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Entreprise ou organisation du contact."
+        },
+        "senderEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Adresse e-mail de réponse du contact externe."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Objet ou produit concerné par la demande."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 5000,
+          "description": "Contenu détaillé de la demande."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["client", "prospect", "fournisseur", "partenaire", "commande", "autre"],
+          "description": "Classification de la demande."
+        },
+        "triageStatus": {
+          "type": "string",
+          "enum": ["nouveau", "en_cours", "repondu", "archive"],
+          "description": "État de traitement de la demande."
+        },
+        "assignedToEmail": {
+          "type": "string",
+          "enum": [
+            "",
+            "directeur@greenhandcoopca.com",
+            "directrice@greenhandcoopca.com",
+            "assistante@greenhandcoopca.com",
+            "graphiste@greenhandcoopca.com"
+          ],
+          "description": "Collaborateur attribué au suivi."
+        },
+        "assignedToRole": {
+          "type": "string",
+          "enum": ["", "Directeur", "Directrice", "Assistante", "Graphiste"],
+          "description": "Rôle du collaborateur attribué."
+        },
+        "isImportant": {
+          "type": "boolean",
+          "description": "Indique si la demande est prioritaire."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indique si la demande a été consultée."
+        },
+        "replySummary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000,
+          "description": "Note ou texte de réponse préparé/transmis au client."
+        },
+        "repliedByEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Collaborateur ayant enregistré ou envoyé la réponse."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de réception."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de dernière mise à jour."
+        }
+      },
+      "required": [
+        "mailboxAddress",
+        "channel",
+        "fullName",
+        "organization",
+        "senderEmail",
+        "topic",
+        "message",
+        "category",
+        "triageStatus",
+        "assignedToEmail",
+        "assignedToRole",
+        "isImportant",
+        "isRead",
+        "replySummary",
+        "repliedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -498,6 +622,12 @@
         "$ref": "#/entities/MailAttachment"
       },
       "description": "Pièces jointes des e-mails professionnels."
+    },
+    "/publicInquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/PublicInquiry"
+      },
+      "description": "Demandes externes reçues pour l'adresse publique contact@greenhandcoopca.com (lecture/classement/attribution réservés aux 4 postes autorisés)."
     }
   }
 }

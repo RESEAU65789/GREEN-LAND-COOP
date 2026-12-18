@@ -4,6 +4,7 @@ export interface Env {
   MAIL_DB: D1Database;
   MAIL_ATTACHMENTS?: R2Bucket;
   OFFICIAL_MAILBOX?: string;
+  FIREBASE_PROJECT_ID?: string;
   ALLOWED_ORIGINS?: string;
   RESEND_API_KEY?: string;
   SESSION_SECRET?: string;
@@ -301,6 +302,138 @@ async function verifySessionToken(token: string, env: Env): Promise<SessionPaylo
   return payload;
 }
 
+interface FirebaseJwk extends JsonWebKey {
+  kid: string;
+}
+
+const DEFAULT_FIREBASE_PROJECT_ID = 'balmy-future-33rp2';
+const FIREBASE_JWKS_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+
+let cachedFirebaseKeys: { keys: FirebaseJwk[]; expiresAt: number } | null = null;
+
+async function getFirebaseJwks(forceRefresh = false): Promise<FirebaseJwk[]> {
+  const now = Date.now();
+  if (!forceRefresh && cachedFirebaseKeys && cachedFirebaseKeys.expiresAt > now) {
+    return cachedFirebaseKeys.keys;
+  }
+  const resp = await fetch(FIREBASE_JWKS_URL);
+  if (!resp.ok) {
+    throw new Error('Impossible de charger les clés de vérification Firebase.');
+  }
+  const cacheControl = resp.headers.get('Cache-Control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeMs = maxAgeMatch ? Math.min(3600, Number(maxAgeMatch[1])) * 1000 : 1800_000;
+  const body = (await resp.json()) as { keys?: FirebaseJwk[] };
+  const keys = Array.isArray(body.keys) ? body.keys : [];
+  cachedFirebaseKeys = {
+    keys,
+    expiresAt: now + maxAgeMs,
+  };
+  return keys;
+}
+
+async function verifyFirebaseIdToken(token: string, env: Env): Promise<SessionPayload> {
+  const parts = token.split('.');
+  if (parts.length !== 3) {
+    throw new Error('Jeton Firebase invalide.');
+  }
+  const [headerB64, payloadB64, sigB64] = parts;
+  const header = JSON.parse(new TextDecoder().decode(base64UrlDecode(headerB64))) as {
+    alg?: string;
+    kid?: string;
+  };
+  if (header.alg !== 'RS256' || !header.kid) {
+    throw new Error('En-tête de jeton non pris en charge.');
+  }
+
+  let keys = await getFirebaseJwks(false);
+  let jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) {
+    keys = await getFirebaseJwks(true);
+    jwk = keys.find((k) => k.kid === header.kid);
+  }
+  if (!jwk) {
+    throw new Error('Clé de signature Firebase introuvable.');
+  }
+
+  const cryptoKey = await crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
+
+  const verified = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    cryptoKey,
+    base64UrlDecode(sigB64),
+    new TextEncoder().encode(`${headerB64}.${payloadB64}`),
+  );
+  if (!verified) {
+    throw new Error('Signature Firebase invalide.');
+  }
+
+  const projectId = (env.FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID).trim();
+  const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(payloadB64))) as {
+    aud?: string;
+    iss?: string;
+    sub?: string;
+    email?: string;
+    exp?: number;
+    iat?: number;
+    firebase?: { sign_in_provider?: string };
+  };
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    payload.aud !== projectId ||
+    payload.iss !== `https://securetoken.google.com/${projectId}` ||
+    !payload.sub ||
+    typeof payload.exp !== 'number' ||
+    payload.exp <= nowSec ||
+    typeof payload.iat !== 'number' ||
+    payload.iat > nowSec + 300 ||
+    payload.firebase?.sign_in_provider !== 'password'
+  ) {
+    throw new Error('Jeton Firebase expiré ou non autorisé.');
+  }
+
+  const email = normalizeEmail(payload.email);
+  const staff = STAFF_DIRECTORY[email];
+  if (!staff) {
+    throw new Error('Compte non autorisé pour la messagerie GREEN HAND.');
+  }
+
+  return {
+    sub: staff.email,
+    role: staff.roleLabel,
+    isAdmin: staff.isAdmin,
+    iat: payload.iat,
+    exp: payload.exp,
+  };
+}
+
+async function authenticateBearerToken(token: string, env: Env): Promise<SessionPayload> {
+  const parts = token.split('.');
+  if (parts.length === 3) {
+    try {
+      const header = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0]))) as {
+        alg?: string;
+      };
+      if (header.alg === 'RS256') {
+        return await verifyFirebaseIdToken(token, env);
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('Firebase')) {
+        throw err;
+      }
+    }
+  }
+  return verifySessionToken(token, env);
+}
+
 function stripHtmlTags(html: string): string {
   return html
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -334,6 +467,7 @@ function isOriginAllowed(origin: string, env: Env): boolean {
       parsed.protocol === 'https:' &&
       (parsed.hostname === 'greenhandcoopca.com' ||
         parsed.hostname.endsWith('.greenhandcoopca.com') ||
+        parsed.hostname.endsWith('.pages.dev') ||
         parsed.hostname.endsWith('.run.app'))
     ) {
       return true;
@@ -519,6 +653,7 @@ export default {
           ok: true,
           service: 'greenhand-mail',
           dbConfigured: dbReady,
+          inboundReady: dbReady,
           resendConfigured: Boolean(env.RESEND_API_KEY),
           r2Configured: Boolean(env.MAIL_ATTACHMENTS),
           sessionSecretConfigured: Boolean(env.SESSION_SECRET),
@@ -713,7 +848,7 @@ export default {
 
     let session: SessionPayload;
     try {
-      session = await verifySessionToken(tokenMatch[1], env);
+      session = await authenticateBearerToken(tokenMatch[1], env);
     } catch (err) {
       return jsonResponse(
         { error: err instanceof Error ? err.message : 'Session invalide.' },
@@ -1390,7 +1525,7 @@ export default {
 
     for (const att of parsed.attachments || []) {
       const mimeType = normalizeEmail(att.mimeType) || 'application/octet-stream';
-      const fileName = sanitizeFileName(att.filename);
+      const fileName = sanitizeFileName(att.filename ?? undefined);
 
       let bytes: Uint8Array;
       if (att.content instanceof Uint8Array) {

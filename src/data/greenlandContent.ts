@@ -170,7 +170,7 @@ export const HERO_SLIDES: HeroSlide[] = [
 ];
 
 export const CONTACT_INFO = {
-  email: 'greenhandcoop@gmail.com',
+  email: 'contact@greenhandcoopca.com',
   phones: ['655 86 60 42', '695 99 22 24'],
   phoneLabel: '655 86 60 42 / 695 99 22 24',
 };
