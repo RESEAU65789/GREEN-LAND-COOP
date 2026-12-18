@@ -144,8 +144,15 @@ const ALLOWED_MIME_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ]);
 
-// Ephemeral isolate fallback secret when SESSION_SECRET isn't configured yet
-const EPHEMERAL_FALLBACK_KEY = crypto.getRandomValues(new Uint8Array(32));
+// Ephemeral isolate fallback secret when SESSION_SECRET isn't configured yet (lazily created in handler scope)
+let ephemeralFallbackKey: Uint8Array | null = null;
+
+function getEphemeralFallbackKey(): Uint8Array {
+  if (!ephemeralFallbackKey) {
+    ephemeralFallbackKey = crypto.getRandomValues(new Uint8Array(32));
+  }
+  return ephemeralFallbackKey;
+}
 
 function normalizeEmail(raw: string | undefined | null): string {
   return (raw ?? '').trim().toLowerCase();
@@ -246,7 +253,7 @@ async function verifyPassword(password: string, storedHash: string): Promise<boo
 async function getSessionSigningKey(env: Env): Promise<CryptoKey> {
   const rawSecret = env.SESSION_SECRET?.trim()
     ? new TextEncoder().encode(env.SESSION_SECRET.trim())
-    : EPHEMERAL_FALLBACK_KEY;
+    : getEphemeralFallbackKey();
   return crypto.subtle.importKey(
     'raw',
     rawSecret,
