@@ -4,6 +4,7 @@ import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ArrowRight, Check, CheckCircle2, Copy, Mail, Phone, Send } from 'lucide-react';
 import { CONTACT_INFO, SPICE_JARS } from '../data/greenlandContent';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { notifyPublicInquiryPush } from '../lib/pushNotifications';
 import { BotanicalStemAccent } from './BotanicalStemAccent';
 
 interface ContactSectionProps {
@@ -119,6 +120,12 @@ export function ContactSection({ preselectedTopic }: ContactSectionProps) {
         updatedAt: serverTimestamp(),
       });
       setSubmittedData({ ...form });
+      void notifyPublicInquiryPush({
+        inquiryId: inquiryRef.id,
+        fullName: form.fullName.trim().slice(0, 100),
+        topic: (form.topic.trim() || 'Informations générales sur Green Hand COOP CA').slice(0, 140),
+        preview: form.message.trim().slice(0, 180),
+      });
     } catch (err) {
       try {
         handleFirestoreError(err, OperationType.CREATE, path);

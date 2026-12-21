@@ -85,6 +85,13 @@ export default function App() {
     handleRequestNotificationPermission,
     handleTestContactMailAlert,
     handleTestConversationAlert,
+    pushSupported,
+    pushSubscribed,
+    pushBusy,
+    pushError,
+    handleEnableBackgroundPush,
+    handleDisableBackgroundPush,
+    handleSendServerTestPush,
   } = useMailSession({ isMailOpen, onSelectAlert: handleSelectAlert });
 
   useEffect(() => {
@@ -281,6 +288,13 @@ export default function App() {
           onRequestNotificationPermission={handleRequestNotificationPermission}
           onTestContactMailAlert={handleTestContactMailAlert}
           onTestConversationAlert={handleTestConversationAlert}
+          pushSupported={pushSupported}
+          pushSubscribed={pushSubscribed}
+          pushBusy={pushBusy}
+          pushError={pushError}
+          onEnableBackgroundPush={handleEnableBackgroundPush}
+          onDisableBackgroundPush={handleDisableBackgroundPush}
+          onSendServerTestPush={handleSendServerTestPush}
         />
       </div>
     </MotionConfig>

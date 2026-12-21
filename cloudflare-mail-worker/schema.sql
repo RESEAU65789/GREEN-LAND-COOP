@@ -53,3 +53,28 @@ CREATE TABLE IF NOT EXISTS mail_attachments (
 
 CREATE INDEX IF NOT EXISTS idx_mail_attachments_message
   ON mail_attachments (message_id);
+
+-- Configuration VAPID (générée automatiquement au premier usage si absente)
+CREATE TABLE IF NOT EXISTS push_config (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+-- Abonnements Web Push (notifications hors du site, même navigateur fermé)
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id TEXT PRIMARY KEY,
+  staff_email TEXT NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  contact_mail_enabled INTEGER NOT NULL DEFAULT 1,
+  conversations_enabled INTEGER NOT NULL DEFAULT 1,
+  user_agent TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_staff
+  ON push_subscriptions (staff_email);
+

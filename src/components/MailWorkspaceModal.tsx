@@ -66,6 +66,7 @@ import {
   Send,
   Settings2,
   ShieldCheck,
+  Smartphone,
   Star,
   Tag,
   Trash2,
@@ -110,6 +111,17 @@ import {
   type BrowserNotificationState,
   type InAppMailAlert,
 } from '../lib/notifications';
+import {
+  getExistingPushSubscription,
+  isWebPushSupported,
+  notifyPeerInternalMessage,
+  registerAppServiceWorker,
+  sendServerTestPush,
+  subscribeDeviceToWebPush,
+  syncPushPreferences,
+  unsubscribeDeviceFromWebPush,
+} from '../lib/pushNotifications';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
   ACCEPT_ATTACHMENT_INPUT,
   formatAttachmentSize,
@@ -234,6 +246,13 @@ interface MailWorkspaceModalProps {
   onRequestNotificationPermission: () => Promise<void>;
   onTestContactMailAlert: () => void;
   onTestConversationAlert: () => void;
+  pushSupported: boolean;
+  pushSubscribed: boolean;
+  pushBusy: boolean;
+  pushError: string;
+  onEnableBackgroundPush: () => Promise<void>;
+  onDisableBackgroundPush: () => Promise<void>;
+  onSendServerTestPush: (kind: 'inquiry' | 'internal') => Promise<void>;
 }
 
 const CATEGORY_LABELS: Record<InquiryCategory, string> = {
@@ -368,11 +387,15 @@ export function useMailSession({
   const [notificationPermission, setNotificationPermission] = useState<BrowserNotificationState>(
     () => getBrowserNotificationPermission(),
   );
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState('');
   const [inAppAlert, setInAppAlert] = useState<InAppMailAlert | null>(null);
 
   const knownInquiryIdsRef = useRef<Set<string> | null>(null);
   const knownWorkerMailIdsRef = useRef<Set<string> | null>(null);
   const knownConversationTimestampsRef = useRef<Map<string, number> | null>(null);
+  const recentAlertKeysRef = useRef<Map<string, number>>(new Map());
   const soundEnabledRef = useRef(soundEnabled);
   const contactMailSoundEnabledRef = useRef(contactMailSoundEnabled);
   const conversationSoundEnabledRef = useRef(conversationSoundEnabled);
@@ -429,10 +452,29 @@ export function useMailSession({
   const triggerAlert = useCallback(
     (
       alert: Omit<InAppMailAlert, 'id'>,
-      options?: { forceSound?: boolean; showToast?: boolean },
+      options?: {
+        forceSound?: boolean;
+        showToast?: boolean;
+        skipBrowserNotification?: boolean;
+      },
     ) => {
       const kind = alert.kind ?? 'inquiry';
       const isInternal = kind === 'internal';
+      const dedupeKey = `${kind}:${alert.messageId}`;
+      const now = Date.now();
+      if (!options?.forceSound) {
+        const lastSeen = recentAlertKeysRef.current.get(dedupeKey);
+        if (lastSeen && now - lastSeen < 20000) {
+          return;
+        }
+        recentAlertKeysRef.current.set(dedupeKey, now);
+        if (recentAlertKeysRef.current.size > 80) {
+          for (const [k, ts] of recentAlertKeysRef.current.entries()) {
+            if (now - ts > 60000) recentAlertKeysRef.current.delete(k);
+          }
+        }
+      }
+
       const channelSoundOn = isInternal
         ? conversationSoundEnabledRef.current
         : contactMailSoundEnabledRef.current;
@@ -446,7 +488,7 @@ export function useMailSession({
       }
 
       const fullAlert: InAppMailAlert = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
         ...alert,
         kind,
       };
@@ -461,12 +503,127 @@ export function useMailSession({
         }, 7000);
       }
 
-      showBrowserNotification(fullAlert, () => {
-        onSelectAlertRef.current?.(fullAlert);
-      });
+      if (!options?.skipBrowserNotification) {
+        showBrowserNotification(fullAlert, () => {
+          onSelectAlertRef.current?.(fullAlert);
+        });
+      }
     },
     [],
   );
+
+  // Register Service Worker & listen for background push messages forwarded to open tabs
+  useEffect(() => {
+    void registerAppServiceWorker();
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    const handleSwMessage = (event: MessageEvent) => {
+      const msg = event.data as {
+        type?: string;
+        alert?: {
+          kind?: InAppMailAlert['kind'];
+          messageId?: string;
+          peerSlug?: string;
+          mailboxAddress?: string;
+          senderLabel?: string;
+          subject?: string;
+          preview?: string;
+        };
+        data?: {
+          kind?: InAppMailAlert['kind'];
+          messageId?: string;
+          peerSlug?: string;
+          mailboxAddress?: string;
+          senderLabel?: string;
+          subject?: string;
+          preview?: string;
+        };
+      };
+
+      if (msg?.type === 'GREENHAND_PUSH_RECEIVED' && msg.alert) {
+        triggerAlert(
+          {
+            kind: msg.alert.kind ?? 'inquiry',
+            messageId: msg.alert.messageId || `push-${Date.now()}`,
+            peerSlug: msg.alert.peerSlug,
+            mailboxAddress: msg.alert.mailboxAddress || OFFICIAL_COMPANY_MAILBOX,
+            senderLabel: msg.alert.senderLabel || 'GREEN HAND COOP CA',
+            subject: msg.alert.subject || 'Nouveau message',
+            preview: msg.alert.preview || '',
+          },
+          { showToast: true, skipBrowserNotification: true },
+        );
+      } else if (msg?.type === 'GREENHAND_NOTIFICATION_CLICK' && msg.data) {
+        onSelectAlertRef.current?.({
+          id: `click-${Date.now()}`,
+          kind: msg.data.kind ?? 'inquiry',
+          messageId: msg.data.messageId || '',
+          peerSlug: msg.data.peerSlug,
+          mailboxAddress: msg.data.mailboxAddress || OFFICIAL_COMPANY_MAILBOX,
+          senderLabel: msg.data.senderLabel || '',
+          subject: msg.data.subject || '',
+          preview: msg.data.preview || '',
+        });
+      } else if (msg?.type === 'GREENHAND_PUSH_RESUBSCRIBE' && auth.currentUser) {
+        void auth.currentUser
+          .getIdToken()
+          .then((token) =>
+            subscribeDeviceToWebPush(token, {
+              contactMailEnabled: contactMailSoundEnabledRef.current,
+              conversationsEnabled: conversationSoundEnabledRef.current,
+            }),
+          )
+          .then(() => setPushSubscribed(true))
+          .catch(() => {});
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+    };
+  }, [triggerAlert]);
+
+  // Check & auto-sync existing Web Push subscription once staff user signs in
+  useEffect(() => {
+    if (!session || !auth.currentUser || !isWebPushSupported()) {
+      setPushSubscribed(false);
+      return;
+    }
+    let active = true;
+    void (async () => {
+      const existing = await getExistingPushSubscription();
+      if (!active) return;
+      if (existing && getBrowserNotificationPermission() === 'granted') {
+        setPushSubscribed(true);
+        const idToken = await auth.currentUser?.getIdToken().catch(() => '');
+        if (idToken && active) {
+          await subscribeDeviceToWebPush(idToken, {
+            contactMailEnabled: contactMailSoundEnabledRef.current,
+            conversationsEnabled: conversationSoundEnabledRef.current,
+          }).catch(() => {});
+        }
+      } else if (getBrowserNotificationPermission() === 'granted') {
+        const idToken = await auth.currentUser?.getIdToken().catch(() => '');
+        if (idToken && active) {
+          try {
+            await subscribeDeviceToWebPush(idToken, {
+              contactMailEnabled: contactMailSoundEnabledRef.current,
+              conversationsEnabled: conversationSoundEnabledRef.current,
+            });
+            if (active) setPushSubscribed(true);
+          } catch {
+            // Leave idle; user can retry in settings modal
+          }
+        }
+      } else {
+        setPushSubscribed(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [session]);
 
   // Firebase Auth listener + EmployeeProfile load/create
   useEffect(() => {
@@ -878,6 +1035,17 @@ export function useMailSession({
     setContactMailSoundEnabled((prev) => {
       const next = !prev;
       setContactMailSoundPreference(next);
+      if (auth.currentUser) {
+        void auth.currentUser
+          .getIdToken()
+          .then((token) =>
+            syncPushPreferences(token, {
+              contactMailEnabled: next,
+              conversationsEnabled: conversationSoundEnabledRef.current,
+            }),
+          )
+          .catch(() => {});
+      }
       return next;
     });
   }, []);
@@ -886,15 +1054,102 @@ export function useMailSession({
     setConversationSoundEnabled((prev) => {
       const next = !prev;
       setConversationSoundPreference(next);
+      if (auth.currentUser) {
+        void auth.currentUser
+          .getIdToken()
+          .then((token) =>
+            syncPushPreferences(token, {
+              contactMailEnabled: contactMailSoundEnabledRef.current,
+              conversationsEnabled: next,
+            }),
+          )
+          .catch(() => {});
+      }
       return next;
     });
   }, []);
 
-  const handleRequestNotificationPermission = useCallback(async () => {
+  const handleEnableBackgroundPush = useCallback(async () => {
     unlockNotificationAudio();
-    const result = await requestBrowserNotificationPermission();
-    setNotificationPermission(result);
+    setPushError('');
+    setPushBusy(true);
+    try {
+      const permission = await requestBrowserNotificationPermission();
+      setNotificationPermission(permission);
+      if (permission !== 'granted') {
+        setPushError(
+          permission === 'denied'
+            ? 'Permission refusée dans le navigateur. Autorisez les notifications dans les réglages du site.'
+            : 'Autorisez les notifications pour recevoir les alertes hors du site.',
+        );
+        return;
+      }
+      if (!isWebPushSupported()) {
+        setPushError(
+          'Les notifications hors du site ne sont pas prises en charge sur ce navigateur.',
+        );
+        return;
+      }
+      if (!auth.currentUser) {
+        setPushError('Reconnectez-vous pour enregistrer cet appareil.');
+        return;
+      }
+      const idToken = await auth.currentUser.getIdToken();
+      await subscribeDeviceToWebPush(idToken, {
+        contactMailEnabled: contactMailSoundEnabledRef.current,
+        conversationsEnabled: conversationSoundEnabledRef.current,
+      });
+      setPushSubscribed(true);
+    } catch (err) {
+      setPushError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible d’activer les alertes hors du site pour le moment.',
+      );
+    } finally {
+      setPushBusy(false);
+    }
   }, []);
+
+  const handleDisableBackgroundPush = useCallback(async () => {
+    setPushError('');
+    setPushBusy(true);
+    try {
+      if (auth.currentUser) {
+        const idToken = await auth.currentUser.getIdToken();
+        await unsubscribeDeviceFromWebPush(idToken);
+      }
+      setPushSubscribed(false);
+    } finally {
+      setPushBusy(false);
+    }
+  }, []);
+
+  const handleSendServerTestPush = useCallback(async (kind: 'inquiry' | 'internal') => {
+    unlockNotificationAudio();
+    setPushError('');
+    setPushBusy(true);
+    try {
+      if (!auth.currentUser) {
+        setPushError('Connectez-vous pour envoyer une notification test.');
+        return;
+      }
+      const idToken = await auth.currentUser.getIdToken();
+      await sendServerTestPush(idToken, kind);
+    } catch (err) {
+      setPushError(
+        err instanceof Error
+          ? err.message
+          : 'Échec de l’envoi de la notification hors du site.',
+      );
+    } finally {
+      setPushBusy(false);
+    }
+  }, []);
+
+  const handleRequestNotificationPermission = useCallback(async () => {
+    await handleEnableBackgroundPush();
+  }, [handleEnableBackgroundPush]);
 
   const handleTestContactMailAlert = useCallback(() => {
     unlockNotificationAudio();
@@ -965,6 +1220,13 @@ export function useMailSession({
     handleRequestNotificationPermission,
     handleTestContactMailAlert,
     handleTestConversationAlert,
+    pushSupported: isWebPushSupported(),
+    pushSubscribed,
+    pushBusy,
+    pushError,
+    handleEnableBackgroundPush,
+    handleDisableBackgroundPush,
+    handleSendServerTestPush,
   };
 }
 
@@ -994,7 +1256,15 @@ export function MailWorkspaceModal({
   onRequestNotificationPermission,
   onTestContactMailAlert,
   onTestConversationAlert,
+  pushSupported,
+  pushSubscribed,
+  pushBusy,
+  pushError,
+  onEnableBackgroundPush,
+  onDisableBackgroundPush,
+  onSendServerTestPush,
 }: MailWorkspaceModalProps) {
+  const { isInstallable, isInstalled, isIOS, install: installPWA } = usePWAInstall();
   const hostStaff = useMemo(() => {
     if (typeof window === 'undefined') return undefined;
     const fromHost = getStaffFromHostname(window.location.hostname);
@@ -1846,6 +2116,18 @@ export function MailWorkspaceModal({
 
       batch.set(msgRef, msgPayload);
       await batch.commit();
+      if (auth.currentUser) {
+        void auth.currentUser
+          .getIdToken()
+          .then((token) =>
+            notifyPeerInternalMessage(token, {
+              peerEmail: activePeer.email,
+              conversationId: convId,
+              preview: previewText,
+            }),
+          )
+          .catch(() => {});
+      }
       setChatText('');
       setChatAttachment(null);
     } catch (err) {
@@ -4590,37 +4872,120 @@ export function MailWorkspaceModal({
                       </span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[#0E3F1E]">
-                          Notifications navigateur / téléphone
+                          Alertes hors du site (site fermé / téléphone verrouillé)
                         </p>
                         <p className="text-xs text-[#4C6456]">
-                          {notificationPermission === 'granted' &&
-                            'Activées — les alertes s’affichent aussi en dehors de l’onglet.'}
+                          {pushSubscribed && notificationPermission === 'granted' &&
+                            'Actif — cet appareil reçoit les notifications même lorsque le site est fermé.'}
+                          {!pushSubscribed && notificationPermission === 'granted' &&
+                            'Permission autorisée — cliquez sur Activer pour relier cet appareil au serveur d’alertes.'}
                           {notificationPermission === 'default' &&
-                            'Non activées — autorisez-les pour recevoir une alerte sur votre écran.'}
+                            'Activez pour recevoir et entendre les alertes même hors du site.'}
                           {notificationPermission === 'denied' &&
-                            'Bloquées dans les paramètres de votre navigateur pour ce site.'}
-                          {notificationPermission === 'unsupported' &&
-                            'Non prises en charge par ce navigateur (les bannières internes restent actives).'}
+                            'Bloquées dans les paramètres de votre navigateur pour greenhandcoopca.com.'}
+                          {!pushSupported &&
+                            'Ce navigateur ne supporte pas le push en arrière-plan (ajoutez le site à l’écran d’accueil sur iPhone).'}
                         </p>
                       </div>
                     </div>
-                    {notificationPermission === 'default' && (
-                      <button
-                        type="button"
-                        onClick={() => void onRequestNotificationPermission()}
-                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-[#59A92C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#4B9224]"
-                      >
-                        Activer
-                      </button>
-                    )}
-                    {notificationPermission === 'granted' && (
+
+                    {pushSubscribed && notificationPermission === 'granted' ? (
                       <span className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-[#DFF1D1] px-2.5 py-1 text-[11px] font-semibold text-[#1B5125] sm:self-center">
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        Activées
+                        Hors site actif
                       </span>
+                    ) : (
+                      pushSupported &&
+                      notificationPermission !== 'denied' && (
+                        <button
+                          type="button"
+                          disabled={pushBusy}
+                          onClick={() => void onEnableBackgroundPush()}
+                          className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-[#59A92C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#4B9224] disabled:opacity-60"
+                        >
+                          {pushBusy ? 'Activation…' : 'Activer hors du site'}
+                        </button>
+                      )
                     )}
                   </div>
+
+                  {pushError && (
+                    <p className="mt-2.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                      {pushError}
+                    </p>
+                  )}
+
+                  {pushSubscribed && notificationPermission === 'granted' && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE6D5] pt-3">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={pushBusy}
+                          onClick={() => void onSendServerTestPush('inquiry')}
+                          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#0E3F1E]/20 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E3F1E] hover:bg-[#E1ECD8] disabled:opacity-60"
+                        >
+                          <BellRing className="h-3 w-3" aria-hidden="true" />
+                          Test hors site (Courrier)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pushBusy}
+                          onClick={() => void onSendServerTestPush('internal')}
+                          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#0E3F1E]/20 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E3F1E] hover:bg-[#E1ECD8] disabled:opacity-60"
+                        >
+                          <BellRing className="h-3 w-3" aria-hidden="true" />
+                          Test hors site (Chat)
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={pushBusy}
+                        onClick={() => void onDisableBackgroundPush()}
+                        className="text-[11px] font-medium text-[#516859] underline hover:text-red-700 disabled:opacity-60"
+                      >
+                        Désactiver
+                      </button>
+                    </div>
+                  )}
+
+                  <p className="mt-2.5 text-[11px] leading-relaxed text-[#4C6456]">
+                    Lorsque le site est ouvert, vos 2 sonneries personnalisées jouent. Lorsque le
+                    navigateur est fermé, votre téléphone ou ordinateur joue son son système avec
+                    une vibration longue (courriers) ou courte (conversations).
+                  </p>
                 </div>
+
+                {!isInstalled && (isInstallable || isIOS) && (
+                  <div className="rounded-xl border border-[#CBE86B]/60 bg-[#EEF4E8] p-3.5">
+                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-start gap-2.5">
+                        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0E3F1E] text-[#CBE86B]">
+                          <Smartphone className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#0E3F1E]">
+                            Installer sur l’écran d’accueil
+                          </p>
+                          <p className="text-xs text-[#4C6456]">
+                            {isIOS
+                              ? 'Sur iPhone / iPad : appuyez sur Partager puis « Sur l’écran d’accueil » pour recevoir les notifications hors de Safari.'
+                              : 'Installez la messagerie comme application pour une réception fiable en arrière-plan.'}
+                          </p>
+                        </div>
+                      </div>
+                      {isInstallable && (
+                        <button
+                          type="button"
+                          onClick={() => void installPWA()}
+                          className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0E3F1E] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#165229]"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          Installer
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="mt-5 flex justify-end">

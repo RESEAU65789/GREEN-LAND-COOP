@@ -1,4 +1,10 @@
 import PostalMime from 'postal-mime';
+import {
+  ensurePushTables,
+  getOrCreateVapidKeys,
+  isValidPushEndpoint,
+  sendWebPushToStaffEmails,
+} from './push';
 
 export interface Env {
   MAIL_DB: D1Database;
@@ -9,6 +15,9 @@ export interface Env {
   RESEND_API_KEY?: string;
   SESSION_SECRET?: string;
   ADMIN_SETUP_CODE?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 }
 
 type MailFolder = 'inbox' | 'sent' | 'drafts' | 'trash';
@@ -729,6 +738,7 @@ export default {
           r2Configured: Boolean(env.MAIL_ATTACHMENTS),
           sessionSecretConfigured: Boolean(env.SESSION_SECRET),
           setupCodeRequired: Boolean(env.ADMIN_SETUP_CODE?.trim()),
+          pushReady: dbReady,
           hasClaimedAccounts: claimedCount > 0,
           officialMailbox,
         },
@@ -908,6 +918,68 @@ export default {
         200,
         corsHeaders,
       );
+    }
+
+    // Public Web Push key (used by browsers to create a PushSubscription)
+    if (request.method === 'GET' && url.pathname === '/api/push/public-key') {
+      try {
+        const keys = await getOrCreateVapidKeys(env);
+        return jsonResponse({ ok: true, publicKey: keys.publicKey }, 200, corsHeaders);
+      } catch {
+        return jsonResponse(
+          { error: 'Impossible de préparer la clé de notification push.' },
+          500,
+          corsHeaders,
+        );
+      }
+    }
+
+    // Trigger Web Push to all staff when a visitor submits the public contact form
+    if (request.method === 'POST' && url.pathname === '/api/push/public-inquiry') {
+      const origin = request.headers.get('Origin') || '';
+      if (!isOriginAllowed(origin, env)) {
+        return jsonResponse({ error: 'Origine non autorisée.' }, 403, corsHeaders);
+      }
+      let body: { inquiryId?: string; fullName?: string; topic?: string; preview?: string };
+      try {
+        body = (await request.json()) as {
+          inquiryId?: string;
+          fullName?: string;
+          topic?: string;
+          preview?: string;
+        };
+      } catch {
+        return jsonResponse({ error: 'Corps JSON invalide.' }, 400, corsHeaders);
+      }
+
+      const inquiryId = (body.inquiryId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+      const fullName = (body.fullName || 'Visiteur du site').trim().slice(0, 100);
+      const topic = (body.topic || 'Nouvelle demande').trim().slice(0, 140);
+      const preview = (body.preview || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+
+      if (!inquiryId || fullName.length < 2 || topic.length < 2) {
+        return jsonResponse({ error: 'Données de demande incomplètes.' }, 400, corsHeaders);
+      }
+
+      const targetUrl = `/?mail=${encodeURIComponent(inquiryId)}#messagerie`;
+      const summary = await sendWebPushToStaffEmails({
+        env,
+        targetEmails: Object.keys(STAFF_DIRECTORY),
+        channel: 'contact_mail',
+        payload: {
+          kind: 'inquiry',
+          title: `Courrier · ${officialMailbox}`,
+          body: `${fullName} — ${topic}${preview ? ` : ${preview}` : ''}`,
+          url: targetUrl,
+          tag: `greenhand-mail-${inquiryId}`,
+          messageId: inquiryId,
+          mailboxAddress: officialMailbox,
+          senderLabel: `${fullName} (Site web)`,
+          subject: topic,
+        },
+      });
+
+      return jsonResponse({ ok: true, ...summary }, 200, corsHeaders);
     }
 
     // All routes below require a valid Bearer session token
@@ -1529,10 +1601,241 @@ export default {
       );
     }
 
+    // Web Push subscription & preferences management (authenticated staff only)
+    if (request.method === 'POST' && url.pathname === '/api/push/subscribe') {
+      let body: {
+        endpoint?: string;
+        p256dh?: string;
+        auth?: string;
+        contactMailEnabled?: boolean;
+        conversationsEnabled?: boolean;
+        userAgent?: string;
+      };
+      try {
+        body = (await request.json()) as {
+          endpoint?: string;
+          p256dh?: string;
+          auth?: string;
+          contactMailEnabled?: boolean;
+          conversationsEnabled?: boolean;
+          userAgent?: string;
+        };
+      } catch {
+        return jsonResponse({ error: 'Corps JSON invalide.' }, 400, corsHeaders);
+      }
+
+      const endpoint = (body.endpoint || '').trim();
+      const p256dh = (body.p256dh || '').trim();
+      const authKey = (body.auth || '').trim();
+      if (!(await isValidPushEndpoint(endpoint)) || p256dh.length < 20 || authKey.length < 10) {
+        return jsonResponse({ error: 'Abonnement push invalide.' }, 400, corsHeaders);
+      }
+
+      await ensurePushTables(env.MAIL_DB);
+      const nowIso = new Date().toISOString();
+      const contactMailEnabled = body.contactMailEnabled === false ? 0 : 1;
+      const conversationsEnabled = body.conversationsEnabled === false ? 0 : 1;
+      const userAgent = (body.userAgent || '').slice(0, 240);
+      const id = crypto.randomUUID().replace(/-/g, '');
+
+      await env.MAIL_DB.prepare(
+        `INSERT INTO push_subscriptions
+         (id, staff_email, endpoint, p256dh, auth, contact_mail_enabled, conversations_enabled, user_agent, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(endpoint) DO UPDATE SET
+           staff_email = excluded.staff_email,
+           p256dh = excluded.p256dh,
+           auth = excluded.auth,
+           contact_mail_enabled = excluded.contact_mail_enabled,
+           conversations_enabled = excluded.conversations_enabled,
+           user_agent = excluded.user_agent,
+           updated_at = excluded.updated_at`,
+      )
+        .bind(
+          id,
+          staffEmail,
+          endpoint,
+          p256dh,
+          authKey,
+          contactMailEnabled,
+          conversationsEnabled,
+          userAgent,
+          nowIso,
+          nowIso,
+        )
+        .run();
+
+      return jsonResponse({ ok: true }, 200, corsHeaders);
+    }
+
+    if (request.method === 'PATCH' && url.pathname === '/api/push/preferences') {
+      let body: {
+        endpoint?: string;
+        contactMailEnabled?: boolean;
+        conversationsEnabled?: boolean;
+      };
+      try {
+        body = (await request.json()) as {
+          endpoint?: string;
+          contactMailEnabled?: boolean;
+          conversationsEnabled?: boolean;
+        };
+      } catch {
+        return jsonResponse({ error: 'Corps JSON invalide.' }, 400, corsHeaders);
+      }
+
+      const endpoint = (body.endpoint || '').trim();
+      if (!endpoint) {
+        return jsonResponse({ error: 'Endpoint manquant.' }, 400, corsHeaders);
+      }
+
+      await ensurePushTables(env.MAIL_DB);
+      const nowIso = new Date().toISOString();
+      const contactMailEnabled = body.contactMailEnabled === false ? 0 : 1;
+      const conversationsEnabled = body.conversationsEnabled === false ? 0 : 1;
+
+      await env.MAIL_DB.prepare(
+        `UPDATE push_subscriptions
+            SET contact_mail_enabled = ?, conversations_enabled = ?, updated_at = ?
+          WHERE endpoint = ? AND staff_email = ?`,
+      )
+        .bind(contactMailEnabled, conversationsEnabled, nowIso, endpoint, staffEmail)
+        .run();
+
+      return jsonResponse({ ok: true }, 200, corsHeaders);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/push/unsubscribe') {
+      let body: { endpoint?: string };
+      try {
+        body = (await request.json()) as { endpoint?: string };
+      } catch {
+        return jsonResponse({ error: 'Corps JSON invalide.' }, 400, corsHeaders);
+      }
+      const endpoint = (body.endpoint || '').trim();
+      if (!endpoint) {
+        return jsonResponse({ error: 'Endpoint manquant.' }, 400, corsHeaders);
+      }
+      await ensurePushTables(env.MAIL_DB);
+      await env.MAIL_DB.prepare(
+        `DELETE FROM push_subscriptions WHERE endpoint = ? AND staff_email = ?`,
+      )
+        .bind(endpoint, staffEmail)
+        .run();
+      return jsonResponse({ ok: true }, 200, corsHeaders);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/push/notify') {
+      let body: {
+        kind?: 'internal';
+        peerEmail?: string;
+        conversationId?: string;
+        preview?: string;
+      };
+      try {
+        body = (await request.json()) as {
+          kind?: 'internal';
+          peerEmail?: string;
+          conversationId?: string;
+          preview?: string;
+        };
+      } catch {
+        return jsonResponse({ error: 'Corps JSON invalide.' }, 400, corsHeaders);
+      }
+
+      const peerEmail = normalizeEmail(body.peerEmail);
+      const peerStaff = STAFF_DIRECTORY[peerEmail];
+      if (!peerStaff || peerEmail === staffEmail) {
+        return jsonResponse({ error: 'Destinataire interne invalide.' }, 400, corsHeaders);
+      }
+
+      const preview = (body.preview || 'Nouveau message interne').replace(/\s+/g, ' ').trim().slice(0, 180);
+      const senderSlug = staffEmail.split('@')[0];
+      const targetUrl = `/?chat=${encodeURIComponent(senderSlug)}#chat-interne`;
+      const convId = (body.conversationId || senderSlug).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+
+      const summary = await sendWebPushToStaffEmails({
+        env,
+        targetEmails: [peerEmail],
+        channel: 'conversations',
+        payload: {
+          kind: 'internal',
+          title: `Conversation · ${staffInfo.roleLabel}`,
+          body: preview,
+          url: targetUrl,
+          tag: `greenhand-chat-${senderSlug}`,
+          messageId: convId,
+          peerSlug: senderSlug,
+          mailboxAddress: peerEmail,
+          senderLabel: `${staffInfo.roleLabel} (Interne)`,
+          subject: 'Message interne d’équipe',
+        },
+      });
+
+      return jsonResponse({ ok: true, ...summary }, 200, corsHeaders);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/push/test') {
+      let body: { kind?: 'inquiry' | 'internal' };
+      try {
+        body = (await request.json()) as { kind?: 'inquiry' | 'internal' };
+      } catch {
+        return jsonResponse({ error: 'Corps JSON invalide.' }, 400, corsHeaders);
+      }
+      const isInternal = body.kind === 'internal';
+      const payload = isInternal
+        ? {
+            kind: 'internal' as const,
+            title: `Test · Conversation (${staffInfo.roleLabel})`,
+            body: 'Les notifications de conversation fonctionnent même hors du site.',
+            url: '/#chat-interne',
+            tag: `greenhand-test-chat-${Date.now()}`,
+            messageId: `test-chat-${Date.now()}`,
+            mailboxAddress: staffEmail,
+            senderLabel: 'Test · Équipe interne',
+            subject: 'Notification conversation hors du site',
+          }
+        : {
+            kind: 'inquiry' as const,
+            title: `Test · Courrier ${officialMailbox}`,
+            body: 'Les notifications pour les courriers officiels fonctionnent même hors du site.',
+            url: '/#messagerie',
+            tag: `greenhand-test-mail-${Date.now()}`,
+            messageId: `test-mail-${Date.now()}`,
+            mailboxAddress: officialMailbox,
+            senderLabel: 'Test · Client externe',
+            subject: `Notification courrier hors du site`,
+          };
+
+      const summary = await sendWebPushToStaffEmails({
+        env,
+        targetEmails: [staffEmail],
+        channel: isInternal ? 'conversations' : 'contact_mail',
+        payload,
+      });
+
+      if (summary.sent === 0 && summary.failed === 0) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'Aucun appareil abonné trouvé pour votre compte. Activez d’abord les alertes hors du site.',
+          },
+          400,
+          corsHeaders,
+        );
+      }
+
+      return jsonResponse({ ok: true, ...summary }, 200, corsHeaders);
+    }
+
     return jsonResponse({ error: 'Route introuvable.' }, 404, corsHeaders);
   },
 
-  async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
+  async email(
+    message: ForwardableEmailMessage,
+    env: Env,
+    ctx?: ExecutionContext,
+  ): Promise<void> {
     const allowedMailboxes = getAllowedMailboxes(env);
     const recipientMailbox = normalizeEmail(message.to);
 
@@ -1650,6 +1953,40 @@ export default {
       )
         .bind(savedAttachments, finalBody, buildSnippet(finalBody), messageId)
         .run();
+    }
+
+    // Dispatch real Web Push notifications outside the site (even when closed/locked)
+    const officialMailbox = getOfficialMailbox(env);
+    const targetEmails =
+      recipientMailbox === officialMailbox
+        ? Object.keys(STAFF_DIRECTORY)
+        : [recipientMailbox];
+    const pushPromise = sendWebPushToStaffEmails({
+      env,
+      targetEmails,
+      channel: 'contact_mail',
+      payload: {
+        kind: recipientMailbox === officialMailbox ? 'inquiry' : 'mail',
+        title:
+          recipientMailbox === officialMailbox
+            ? `Courrier · ${officialMailbox}`
+            : `E-mail · ${recipientMailbox}`,
+        body: `${fromName} — ${subject}`,
+        url: `/?mail=${encodeURIComponent(messageId)}#messagerie`,
+        tag: `greenhand-mail-${messageId}`,
+        messageId,
+        mailboxAddress: recipientMailbox,
+        senderLabel: `${fromName} (E-mail)`,
+        subject,
+      },
+    }).catch((err) => {
+      console.error('Web Push inbound email error:', err);
+    });
+
+    if (ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(pushPromise);
+    } else {
+      await pushPromise;
     }
   },
 };

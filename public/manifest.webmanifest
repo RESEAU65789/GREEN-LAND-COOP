@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "GREEN HAND COOP CA — Messagerie",
+  "short_name": "Green Hand",
+  "description": "Messagerie professionnelle et notifications en temps réel GREEN HAND COOP CA.",
+  "start_url": "/#messagerie",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0E3F1E",
+  "background_color": "#EEF4E8",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
