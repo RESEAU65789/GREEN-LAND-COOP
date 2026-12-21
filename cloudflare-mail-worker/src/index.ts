@@ -461,6 +461,70 @@ function buildSnippet(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 180);
 }
 
+const BRAND_EMAIL_LOGO_URL = 'https://greenhandcoopca.com/android-chrome-192x192.png';
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildBrandedEmailHtml(params: {
+  textBody: string;
+  senderLabel: string;
+  fromAddress: string;
+}): string {
+  const safeBody = escapeHtml(params.textBody).replace(/\r?\n/g, '<br>');
+  const safeLabel = escapeHtml(params.senderLabel);
+  const safeAddress = escapeHtml(params.fromAddress);
+
+  return `<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  </head>
+  <body style="margin:0;padding:0;background-color:#f4f7ef;font-family:Arial,Helvetica,sans-serif;color:#11241c;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f7ef;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border:1px solid #d7e3cf;border-radius:12px;overflow:hidden;">
+            <tr>
+              <td style="padding:24px 24px 18px 24px;font-size:15px;line-height:1.6;color:#11241c;">
+                ${safeBody || '&nbsp;'}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px 20px 24px;border-top:1px solid #e4ecde;background-color:#f9fbf6;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td style="vertical-align:middle;padding-right:14px;">
+                      <img src="${BRAND_EMAIL_LOGO_URL}" alt="GREEN HAND COOP CA" width="52" height="52" style="display:block;width:52px;height:52px;border-radius:10px;border:1px solid #d7e3cf;background-color:#ffffff;object-fit:contain;" />
+                    </td>
+                    <td style="vertical-align:middle;font-size:13px;line-height:1.45;color:#2c473a;">
+                      <div style="font-weight:700;color:#0e3f1e;font-size:14px;">${safeLabel}</div>
+                      <div style="margin-top:2px;">
+                        <a href="mailto:${safeAddress}" style="color:#3a7d23;text-decoration:none;">${safeAddress}</a>
+                      </div>
+                      <div style="margin-top:2px;">
+                        <a href="https://greenhandcoopca.com" style="color:#0e3f1e;text-decoration:none;font-weight:600;">greenhandcoopca.com</a>
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
 function isOriginAllowed(origin: string, env: Env): boolean {
   if (!origin) return false;
   const configured = (env.ALLOWED_ORIGINS || '')
@@ -661,7 +725,7 @@ export default {
           service: 'greenhand-mail',
           dbConfigured: dbReady,
           inboundReady: dbReady,
-          resendConfigured: Boolean(env.RESEND_API_KEY),
+          resendConfigured: Boolean(env.RESEND_API_KEY?.trim()),
           r2Configured: Boolean(env.MAIL_ATTACHMENTS),
           sessionSecretConfigured: Boolean(env.SESSION_SECRET),
           setupCodeRequired: Boolean(env.ADMIN_SETUP_CODE?.trim()),
@@ -1263,7 +1327,8 @@ export default {
 
     // Send real email via Resend
     if (request.method === 'POST' && url.pathname === '/api/mail/send') {
-      if (!env.RESEND_API_KEY) {
+      const resendApiKey = env.RESEND_API_KEY?.trim();
+      if (!resendApiKey) {
         return jsonResponse(
           {
             error:
@@ -1334,6 +1399,11 @@ export default {
         to: toEmails,
         subject: subject || '(Sans objet)',
         text: textBody,
+        html: buildBrandedEmailHtml({
+          textBody,
+          senderLabel,
+          fromAddress,
+        }),
       };
       if (ccEmails.length > 0) {
         resendPayload.cc = ccEmails;
@@ -1354,7 +1424,7 @@ export default {
       const resendResp = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          Authorization: `Bearer ${resendApiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(resendPayload),

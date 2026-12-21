@@ -39,6 +39,8 @@ import {
 import {
   ArchiveRestore,
   ArrowLeft,
+  Bell,
+  BellRing,
   Building2,
   Check,
   CheckCircle2,
@@ -57,6 +59,7 @@ import {
   Menu,
   MessageSquare,
   Paperclip,
+  Play,
   Plus,
   RefreshCw,
   Search,
@@ -92,9 +95,19 @@ import {
 } from '../data/internalChatStaff';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
+  getBrowserNotificationPermission,
+  getContactMailSoundPreference,
+  getConversationSoundPreference,
   getSoundPreference,
   playNotificationChime,
+  requestBrowserNotificationPermission,
+  setContactMailSoundPreference,
+  setConversationSoundPreference,
   setSoundPreference,
+  showBrowserNotification,
+  triggerAlertVibration,
+  unlockNotificationAudio,
+  type BrowserNotificationState,
   type InAppMailAlert,
 } from '../lib/notifications';
 import {
@@ -213,6 +226,14 @@ interface MailWorkspaceModalProps {
   onClearRequestedTarget?: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  contactMailSoundEnabled: boolean;
+  onToggleContactMailSound: () => void;
+  conversationSoundEnabled: boolean;
+  onToggleConversationSound: () => void;
+  notificationPermission: BrowserNotificationState;
+  onRequestNotificationPermission: () => Promise<void>;
+  onTestContactMailAlert: () => void;
+  onTestConversationAlert: () => void;
 }
 
 const CATEGORY_LABELS: Record<InquiryCategory, string> = {
@@ -321,7 +342,13 @@ class MailErrorBoundary extends Component<
   }
 }
 
-export function useMailSession({ isMailOpen }: { isMailOpen: boolean }) {
+export function useMailSession({
+  isMailOpen,
+  onSelectAlert,
+}: {
+  isMailOpen: boolean;
+  onSelectAlert?: (alert: InAppMailAlert) => void;
+}) {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [session, setSession] = useState<StaffProfileSession | null>(null);
@@ -332,13 +359,24 @@ export function useMailSession({ isMailOpen }: { isMailOpen: boolean }) {
   const [refreshingWorkerMail, setRefreshingWorkerMail] = useState(false);
   const [conversations, setConversations] = useState<PrivateConversationSummary[]>([]);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getSoundPreference());
+  const [contactMailSoundEnabled, setContactMailSoundEnabled] = useState<boolean>(() =>
+    getContactMailSoundPreference(),
+  );
+  const [conversationSoundEnabled, setConversationSoundEnabled] = useState<boolean>(() =>
+    getConversationSoundPreference(),
+  );
+  const [notificationPermission, setNotificationPermission] = useState<BrowserNotificationState>(
+    () => getBrowserNotificationPermission(),
+  );
   const [inAppAlert, setInAppAlert] = useState<InAppMailAlert | null>(null);
 
   const knownInquiryIdsRef = useRef<Set<string> | null>(null);
   const knownWorkerMailIdsRef = useRef<Set<string> | null>(null);
   const knownConversationTimestampsRef = useRef<Map<string, number> | null>(null);
   const soundEnabledRef = useRef(soundEnabled);
-  const isMailOpenRef = useRef(isMailOpen);
+  const contactMailSoundEnabledRef = useRef(contactMailSoundEnabled);
+  const conversationSoundEnabledRef = useRef(conversationSoundEnabled);
+  const onSelectAlertRef = useRef(onSelectAlert);
   const alertTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -346,8 +384,39 @@ export function useMailSession({ isMailOpen }: { isMailOpen: boolean }) {
   }, [soundEnabled]);
 
   useEffect(() => {
-    isMailOpenRef.current = isMailOpen;
-  }, [isMailOpen]);
+    contactMailSoundEnabledRef.current = contactMailSoundEnabled;
+  }, [contactMailSoundEnabled]);
+
+  useEffect(() => {
+    conversationSoundEnabledRef.current = conversationSoundEnabled;
+  }, [conversationSoundEnabled]);
+
+  useEffect(() => {
+    onSelectAlertRef.current = onSelectAlert;
+  }, [onSelectAlert]);
+
+  useEffect(() => {
+    if (!session) return;
+    const handleFirstInteraction = () => {
+      unlockNotificationAudio();
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+    };
+    window.addEventListener('pointerdown', handleFirstInteraction, { passive: true });
+    window.addEventListener('keydown', handleFirstInteraction, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+    };
+  }, [session]);
+
+  useEffect(() => {
+    const syncPermission = () => {
+      setNotificationPermission(getBrowserNotificationPermission());
+    };
+    window.addEventListener('focus', syncPermission);
+    return () => window.removeEventListener('focus', syncPermission);
+  }, []);
 
   const dismissInAppAlert = useCallback(() => {
     if (alertTimerRef.current !== null) {
@@ -358,23 +427,43 @@ export function useMailSession({ isMailOpen }: { isMailOpen: boolean }) {
   }, []);
 
   const triggerAlert = useCallback(
-    (alert: Omit<InAppMailAlert, 'id'>) => {
-      if (soundEnabledRef.current) {
-        playNotificationChime();
+    (
+      alert: Omit<InAppMailAlert, 'id'>,
+      options?: { forceSound?: boolean; showToast?: boolean },
+    ) => {
+      const kind = alert.kind ?? 'inquiry';
+      const isInternal = kind === 'internal';
+      const channelSoundOn = isInternal
+        ? conversationSoundEnabledRef.current
+        : contactMailSoundEnabledRef.current;
+
+      const shouldPlaySound = Boolean(
+        options?.forceSound || (soundEnabledRef.current && channelSoundOn),
+      );
+      if (shouldPlaySound) {
+        playNotificationChime(kind);
+        triggerAlertVibration(kind);
       }
-      if (isMailOpenRef.current) {
-        return;
-      }
-      setInAppAlert({
+
+      const fullAlert: InAppMailAlert = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         ...alert,
-      });
-      if (alertTimerRef.current !== null) {
-        window.clearTimeout(alertTimerRef.current);
+        kind,
+      };
+
+      if (options?.showToast !== false) {
+        setInAppAlert(fullAlert);
+        if (alertTimerRef.current !== null) {
+          window.clearTimeout(alertTimerRef.current);
+        }
+        alertTimerRef.current = window.setTimeout(() => {
+          setInAppAlert(null);
+        }, 7000);
       }
-      alertTimerRef.current = window.setTimeout(() => {
-        setInAppAlert(null);
-      }, 7000);
+
+      showBrowserNotification(fullAlert, () => {
+        onSelectAlertRef.current?.(fullAlert);
+      });
     },
     [],
   );
@@ -725,10 +814,11 @@ export function useMailSession({ isMailOpen }: { isMailOpen: boolean }) {
         );
         rows.forEach((r) => known.add(r.id));
         if (newestInbound) {
+          const mailboxAddr = newestInbound.mailboxAddress || OFFICIAL_COMPANY_MAILBOX;
           triggerAlert({
-            kind: 'inquiry',
+            kind: mailboxAddr === OFFICIAL_COMPANY_MAILBOX ? 'inquiry' : 'mail',
             messageId: newestInbound.id,
-            mailboxAddress: newestInbound.mailboxAddress || OFFICIAL_COMPANY_MAILBOX,
+            mailboxAddress: mailboxAddr,
             senderLabel: `${newestInbound.fromName || newestInbound.fromEmail} (E-mail)`,
             subject: newestInbound.subject || '(Sans objet)',
             preview: newestInbound.snippet || newestInbound.textBody.slice(0, 120),
@@ -784,6 +874,58 @@ export function useMailSession({ isMailOpen }: { isMailOpen: boolean }) {
     });
   }, []);
 
+  const handleToggleContactMailSound = useCallback(() => {
+    setContactMailSoundEnabled((prev) => {
+      const next = !prev;
+      setContactMailSoundPreference(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleConversationSound = useCallback(() => {
+    setConversationSoundEnabled((prev) => {
+      const next = !prev;
+      setConversationSoundPreference(next);
+      return next;
+    });
+  }, []);
+
+  const handleRequestNotificationPermission = useCallback(async () => {
+    unlockNotificationAudio();
+    const result = await requestBrowserNotificationPermission();
+    setNotificationPermission(result);
+  }, []);
+
+  const handleTestContactMailAlert = useCallback(() => {
+    unlockNotificationAudio();
+    triggerAlert(
+      {
+        kind: 'inquiry',
+        messageId: `test-mail-${Date.now()}`,
+        mailboxAddress: OFFICIAL_COMPANY_MAILBOX,
+        senderLabel: 'Test · Client externe',
+        subject: `Nouveau courrier pour ${OFFICIAL_COMPANY_MAILBOX}`,
+        preview: 'Voici la sonnerie et la notification dédiées aux courriers officiels.',
+      },
+      { forceSound: true, showToast: true },
+    );
+  }, [triggerAlert]);
+
+  const handleTestConversationAlert = useCallback(() => {
+    unlockNotificationAudio();
+    triggerAlert(
+      {
+        kind: 'internal',
+        messageId: `test-chat-${Date.now()}`,
+        mailboxAddress: session?.email ?? OFFICIAL_COMPANY_MAILBOX,
+        senderLabel: 'Test · Équipe interne',
+        subject: 'Nouveau message de conversation',
+        preview: 'Voici la sonnerie et la notification dédiées aux conversations d’équipe.',
+      },
+      { forceSound: true, showToast: true },
+    );
+  }, [session?.email, triggerAlert]);
+
   const totalUnreadCount = useMemo(() => {
     if (!session) return 0;
     const unreadInquiries = inquiries.filter(
@@ -812,9 +954,17 @@ export function useMailSession({ isMailOpen }: { isMailOpen: boolean }) {
     refreshWorkerMessages,
     totalUnreadCount,
     soundEnabled,
+    contactMailSoundEnabled,
+    conversationSoundEnabled,
+    notificationPermission,
     inAppAlert,
     dismissInAppAlert,
     handleToggleSound,
+    handleToggleContactMailSound,
+    handleToggleConversationSound,
+    handleRequestNotificationPermission,
+    handleTestContactMailAlert,
+    handleTestConversationAlert,
   };
 }
 
@@ -836,6 +986,14 @@ export function MailWorkspaceModal({
   onClearRequestedTarget,
   soundEnabled,
   onToggleSound,
+  contactMailSoundEnabled,
+  onToggleContactMailSound,
+  conversationSoundEnabled,
+  onToggleConversationSound,
+  notificationPermission,
+  onRequestNotificationPermission,
+  onTestContactMailAlert,
+  onTestConversationAlert,
 }: MailWorkspaceModalProps) {
   const hostStaff = useMemo(() => {
     if (typeof window === 'undefined') return undefined;
@@ -912,6 +1070,7 @@ export function MailWorkspaceModal({
   const [localBackendHealth, setLocalBackendHealth] = useState<MailBackendHealth | null>(null);
   const backendHealth = propBackendHealth ?? localBackendHealth;
   const [showMailSetupModal, setShowMailSetupModal] = useState(false);
+  const [showSoundModal, setShowSoundModal] = useState(false);
 
   const showNotice = useCallback((type: 'success' | 'error', text: string) => {
     setActionNotice({ type, text });
@@ -2023,115 +2182,188 @@ export function MailWorkspaceModal({
     >
       <div className="relative flex h-full w-full max-w-7xl flex-col overflow-hidden bg-[#F4F7EF] text-[#11241C] shadow-2xl sm:h-[92vh] sm:rounded-3xl sm:border sm:border-[#0E3F1E]/20">
         {/* Top bar */}
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#0E3F1E]/15 bg-[#0E3F1E] px-4 py-3 text-white sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            {session && (
+        <header className="shrink-0 border-b border-[#0E3F1E]/15 bg-[#0E3F1E] text-white">
+          <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+              {session && (
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen((prev) => !prev)}
+                  aria-label="Menu des boîtes"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 sm:h-9 sm:w-9 lg:hidden"
+                >
+                  <Menu className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
+                </button>
+              )}
+              <img
+                src={BRAND_LOGO}
+                alt={`Logo ${BRAND_NAME}`}
+                className="h-8 w-8 shrink-0 rounded-lg bg-white/95 object-contain p-0.5 sm:h-9 sm:w-auto sm:p-1"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <h2 className="truncate font-display text-sm font-bold leading-tight tracking-tight sm:text-base">
+                    Messagerie {BRAND_NAME}
+                  </h2>
+                  {session && (
+                    <span className="hidden shrink-0 rounded-md bg-[#59A92C]/30 px-2 py-0.5 text-[11px] font-semibold text-[#CBE86B] sm:inline-flex">
+                      {session.roleLabel}
+                    </span>
+                  )}
+                </div>
+                <p className="truncate text-[11px] text-white/80 sm:hidden">
+                  {session
+                    ? `${session.roleLabel} · ${session.email}`
+                    : 'Accès sécurisé · 4 postes'}
+                </p>
+                <p className="hidden truncate text-[11px] text-white/75 sm:block">
+                  {session
+                    ? `${session.email} · Boîte publique : ${OFFICIAL_COMPANY_MAILBOX}`
+                    : 'Accès sécurisé réservé aux 4 postes GREEN HAND COOP CA'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {session && (
+                <div className="hidden items-center gap-2 sm:flex">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      unlockNotificationAudio();
+                      setShowSoundModal(true);
+                    }}
+                    title="Configurer les sonneries et notifications"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-white/20"
+                  >
+                    {soundEnabled && (contactMailSoundEnabled || conversationSoundEnabled) ? (
+                      <Volume2 className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
+                    ) : (
+                      <VolumeX className="h-4 w-4 text-white/70" aria-hidden="true" />
+                    )}
+                    <span className="hidden md:inline">
+                      {soundEnabled && (contactMailSoundEnabled || conversationSoundEnabled)
+                        ? 'Son actif'
+                        : 'Muet'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPasswordError('');
+                      setPasswordSuccess('');
+                      setShowChangePasswordModal(true);
+                    }}
+                    title="Modifier le mot de passe"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-white/20"
+                  >
+                    <KeyRound className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
+                    <span className="hidden md:inline">Mot de passe</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowMailSetupModal(true)}
+                    title="Connexion messagerie externe"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-white/20"
+                  >
+                    <Settings2 className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
+                    <span className="hidden lg:inline">Serveur mail</span>
+                  </button>
+
+                  <a
+                    href={personalSpaceHref}
+                    target={isProductionGreenhandHost(window.location.hostname) ? '_blank' : undefined}
+                    rel="noopener noreferrer"
+                    title="Lien d’accès direct"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-white/20"
+                  >
+                    <Globe className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
+                    <span className="hidden xl:inline">Lien direct</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    title="Se déconnecter"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-red-500/30"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <span>Déconnexion</span>
+                  </button>
+                </div>
+              )}
+
               <button
                 type="button"
-                onClick={() => setMobileNavOpen((prev) => !prev)}
-                aria-label="Menu des boîtes"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 lg:hidden"
+                onClick={onClose}
+                aria-label="Fermer la messagerie"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/25 sm:h-9 sm:w-9"
               >
-                <Menu className="h-4 w-4" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
-            )}
-            <img
-              src={BRAND_LOGO}
-              alt={`Logo ${BRAND_NAME}`}
-              className="h-9 w-auto rounded-lg bg-white/95 p-1 object-contain"
-            />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate font-display text-sm font-bold tracking-tight sm:text-base">
-                  Messagerie {BRAND_NAME}
-                </h2>
-                {session && (
-                  <span className="rounded-md bg-[#59A92C]/30 px-2 py-0.5 text-[11px] font-semibold text-[#CBE86B]">
-                    {session.roleLabel}
-                  </span>
-                )}
-              </div>
-              <p className="truncate text-[11px] text-white/75">
-                {session
-                  ? `${session.email} · Boîte publique : ${OFFICIAL_COMPANY_MAILBOX}`
-                  : 'Accès sécurisé réservé aux 4 postes GREEN HAND COOP CA'}
-              </p>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {session && (
-              <>
-                <button
-                  type="button"
-                  onClick={onToggleSound}
-                  title={soundEnabled ? 'Désactiver la sonnerie' : 'Activer la sonnerie'}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-white/20"
-                >
-                  {soundEnabled ? (
-                    <Volume2 className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
-                  ) : (
-                    <VolumeX className="h-4 w-4 text-white/70" aria-hidden="true" />
-                  )}
-                  <span className="hidden md:inline">{soundEnabled ? 'Son actif' : 'Muet'}</span>
-                </button>
+          {session && (
+            <div className="grid grid-cols-4 gap-1 border-t border-white/10 bg-[#0A2E16] px-2 py-1.5 sm:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  unlockNotificationAudio();
+                  setShowSoundModal(true);
+                }}
+                aria-label="Configurer les sonneries et notifications"
+                className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-medium whitespace-nowrap text-white/95 hover:bg-white/10 active:bg-white/15"
+              >
+                {soundEnabled && (contactMailSoundEnabled || conversationSoundEnabled) ? (
+                  <Volume2 className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-4 w-4 text-white/70" aria-hidden="true" />
+                )}
+                <span>
+                  {soundEnabled && (contactMailSoundEnabled || conversationSoundEnabled)
+                    ? 'Son actif'
+                    : 'Muet'}
+                </span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPasswordError('');
-                    setPasswordSuccess('');
-                    setShowChangePasswordModal(true);
-                  }}
-                  title="Modifier le mot de passe"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-white/20"
-                >
-                  <KeyRound className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
-                  <span className="hidden md:inline">Mot de passe</span>
-                </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPasswordError('');
+                  setPasswordSuccess('');
+                  setShowChangePasswordModal(true);
+                }}
+                aria-label="Modifier le mot de passe"
+                className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-medium whitespace-nowrap text-white/95 hover:bg-white/10 active:bg-white/15"
+              >
+                <KeyRound className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
+                <span>Mot de passe</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowMailSetupModal(true)}
-                  title="Connexion messagerie externe"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-white/20"
-                >
-                  <Settings2 className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
-                  <span className="hidden lg:inline">Serveur mail</span>
-                </button>
+              <button
+                type="button"
+                onClick={() => setShowMailSetupModal(true)}
+                aria-label="Connexion messagerie externe"
+                className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-medium whitespace-nowrap text-white/95 hover:bg-white/10 active:bg-white/15"
+              >
+                <Settings2 className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
+                <span>Serveur mail</span>
+              </button>
 
-                <a
-                  href={personalSpaceHref}
-                  target={isProductionGreenhandHost(window.location.hostname) ? '_blank' : undefined}
-                  rel="noopener noreferrer"
-                  title="Lien d’accès direct"
-                  className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-white/20 sm:inline-flex"
-                >
-                  <Globe className="h-4 w-4 text-[#CBE86B]" aria-hidden="true" />
-                  <span className="hidden xl:inline">Lien direct</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  title="Se déconnecter"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-white hover:bg-red-500/30"
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">Déconnexion</span>
-                </button>
-              </>
-            )}
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Fermer la messagerie"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/25"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Se déconnecter"
+                className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-medium whitespace-nowrap text-white/95 hover:bg-red-500/25 active:bg-red-500/35"
+              >
+                <LogOut className="h-4 w-4 text-white/90" aria-hidden="true" />
+                <span>Déconnexion</span>
+              </button>
+            </div>
+          )}
         </header>
 
         <MailErrorBoundary onReset={() => setActionNotice(null)}>
@@ -2566,9 +2798,9 @@ export function MailWorkspaceModal({
                 {isPublicSection && (
                   <div className="flex min-h-0 flex-1 flex-col">
                     {/* Search & Category Filter bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0E3F1E]/10 bg-white/75 px-4 py-3 sm:px-6">
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <div className="relative flex-1 sm:max-w-sm">
+                    <div className="flex flex-col gap-2 border-b border-[#0E3F1E]/10 bg-white/85 px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 sm:py-3">
+                      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+                        <div className="relative min-w-0 flex-1 sm:max-w-sm">
                           <Search
                             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#4B6659]"
                             aria-hidden="true"
@@ -2578,9 +2810,27 @@ export function MailWorkspaceModal({
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Rechercher un client, objet, e-mail..."
-                            className="min-h-9 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] py-1.5 pr-3 pl-9 text-xs text-[#0E3F1E] placeholder:text-[#4B6659] focus:border-[#59A92C] focus:bg-white focus:outline-none"
+                            className="min-h-10 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] py-2 pr-3 pl-9 text-xs text-[#0E3F1E] placeholder:text-[#4B6659] focus:border-[#59A92C] focus:bg-white focus:outline-none sm:min-h-9 sm:py-1.5"
                           />
                         </div>
+
+                        {onRefreshMail && (
+                          <button
+                            type="button"
+                            onClick={() => void onRefreshMail()}
+                            disabled={refreshingMail}
+                            title="Synchroniser les e-mails externes"
+                            aria-label="Synchroniser les e-mails externes"
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0E3F1E]/15 bg-white text-xs font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8] disabled:opacity-60 sm:hidden"
+                          >
+                            <RefreshCw
+                              className={`h-4 w-4 text-[#59A92C] ${
+                                refreshingMail ? 'animate-spin' : ''
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
 
                         <select
                           aria-label="Filtrer par catégorie"
@@ -2588,7 +2838,7 @@ export function MailWorkspaceModal({
                           onChange={(e) =>
                             setCategoryFilter(e.target.value as 'all' | InquiryCategory)
                           }
-                          className="min-h-9 rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-2.5 py-1.5 text-xs font-medium text-[#0E3F1E] focus:border-[#59A92C] focus:outline-none"
+                          className="hidden min-h-9 shrink-0 rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-2.5 py-1.5 text-xs font-medium text-[#0E3F1E] focus:border-[#59A92C] focus:outline-none sm:block"
                         >
                           <option value="all">Tous profils</option>
                           <option value="client">Client</option>
@@ -2600,14 +2850,31 @@ export function MailWorkspaceModal({
                         </select>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                        <select
+                          aria-label="Filtrer par catégorie"
+                          value={categoryFilter}
+                          onChange={(e) =>
+                            setCategoryFilter(e.target.value as 'all' | InquiryCategory)
+                          }
+                          className="min-h-9 shrink-0 rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-2.5 py-1.5 text-xs font-medium text-[#0E3F1E] focus:border-[#59A92C] focus:outline-none sm:hidden"
+                        >
+                          <option value="all">Tous profils</option>
+                          <option value="client">Client</option>
+                          <option value="prospect">Prospect</option>
+                          <option value="fournisseur">Fournisseur</option>
+                          <option value="partenaire">Partenaire</option>
+                          <option value="commande">Commande / Devis</option>
+                          <option value="autre">Autre</option>
+                        </select>
+
                         {onRefreshMail && (
                           <button
                             type="button"
                             onClick={() => void onRefreshMail()}
                             disabled={refreshingMail}
                             title="Synchroniser les e-mails externes"
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#0E3F1E]/15 bg-white px-2.5 text-[11px] font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8] disabled:opacity-60"
+                            className="hidden h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#0E3F1E]/15 bg-white px-2.5 text-[11px] font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8] disabled:opacity-60 sm:inline-flex"
                           >
                             <RefreshCw
                               className={`h-3.5 w-3.5 text-[#59A92C] ${
@@ -2615,12 +2882,12 @@ export function MailWorkspaceModal({
                               }`}
                               aria-hidden="true"
                             />
-                            <span className="hidden sm:inline">Actualiser</span>
+                            <span>Actualiser</span>
                           </button>
                         )}
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E3F1E]/10 px-2.5 py-1 text-[11px] font-semibold text-[#0E3F1E]">
-                          <Globe className="h-3.5 w-3.5 text-[#59A92C]" aria-hidden="true" />
-                          <span>EXTERNE · {OFFICIAL_COMPANY_MAILBOX}</span>
+                        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-[#3D594B] sm:rounded-lg sm:bg-[#0E3F1E]/10 sm:px-2.5 sm:py-1 sm:font-semibold sm:text-[#0E3F1E]">
+                          <Globe className="h-3.5 w-3.5 shrink-0 text-[#59A92C]" aria-hidden="true" />
+                          <span className="truncate">EXTERNE · {OFFICIAL_COMPANY_MAILBOX}</span>
                         </span>
                       </div>
                     </div>
@@ -3311,29 +3578,49 @@ export function MailWorkspaceModal({
                 {/* SECTION B: PERSONAL PREPARED MAILBOX ({role}@greenhandcoopca.com) */}
                 {isPersonalSection && (
                   <div className="flex min-h-0 flex-1 flex-col">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0E3F1E]/10 bg-white/75 px-4 py-3 sm:px-6">
-                      <div className="relative flex-1 sm:max-w-sm">
-                        <Search
-                          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#4B6659]"
-                          aria-hidden="true"
-                        />
-                        <input
-                          type="search"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Rechercher dans ma boîte personnelle..."
-                          className="min-h-9 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] py-1.5 pr-3 pl-9 text-xs text-[#0E3F1E] placeholder:text-[#4B6659] focus:border-[#59A92C] focus:bg-white focus:outline-none"
-                        />
-                      </div>
+                    <div className="flex flex-col gap-2 border-b border-[#0E3F1E]/10 bg-white/85 px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 sm:py-3">
+                      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+                        <div className="relative min-w-0 flex-1 sm:max-w-sm">
+                          <Search
+                            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#4B6659]"
+                            aria-hidden="true"
+                          />
+                          <input
+                            type="search"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Rechercher dans ma boîte personnelle..."
+                            className="min-h-10 w-full rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] py-2 pr-3 pl-9 text-xs text-[#0E3F1E] placeholder:text-[#4B6659] focus:border-[#59A92C] focus:bg-white focus:outline-none sm:min-h-9 sm:py-1.5"
+                          />
+                        </div>
 
-                      <div className="flex items-center gap-2">
                         {onRefreshMail && (
                           <button
                             type="button"
                             onClick={() => void onRefreshMail()}
                             disabled={refreshingMail}
                             title="Synchroniser les e-mails"
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#0E3F1E]/15 bg-white px-2.5 text-[11px] font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8] disabled:opacity-60"
+                            aria-label="Synchroniser les e-mails"
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0E3F1E]/15 bg-white text-[#0E3F1E] hover:bg-[#EEF4E8] disabled:opacity-60 sm:hidden"
+                          >
+                            <RefreshCw
+                              className={`h-4 w-4 text-[#59A92C] ${
+                                refreshingMail ? 'animate-spin' : ''
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+                        {onRefreshMail && (
+                          <button
+                            type="button"
+                            onClick={() => void onRefreshMail()}
+                            disabled={refreshingMail}
+                            title="Synchroniser les e-mails"
+                            className="hidden h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#0E3F1E]/15 bg-white px-2.5 text-[11px] font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8] disabled:opacity-60 sm:inline-flex"
                           >
                             <RefreshCw
                               className={`h-3.5 w-3.5 text-[#59A92C] ${
@@ -3341,12 +3628,12 @@ export function MailWorkspaceModal({
                               }`}
                               aria-hidden="true"
                             />
-                            <span className="hidden sm:inline">Actualiser</span>
+                            <span>Actualiser</span>
                           </button>
                         )}
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#0E3F1E]/15 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E3F1E]">
-                          <Mail className="h-3.5 w-3.5 text-[#59A92C]" aria-hidden="true" />
-                          <span>{session.email}</span>
+                        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-[#3D594B] sm:rounded-lg sm:border sm:border-[#0E3F1E]/15 sm:bg-white sm:px-2.5 sm:py-1 sm:font-semibold sm:text-[#0E3F1E]">
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-[#59A92C]" aria-hidden="true" />
+                          <span className="truncate">{session.email}</span>
                         </span>
                       </div>
                     </div>
@@ -3569,21 +3856,21 @@ export function MailWorkspaceModal({
                 {isInternalSection && activePeer && (
                   <div className="flex min-h-0 flex-1 flex-col bg-[#F8FBF5]">
                     {/* Conversation Header */}
-                    <div className="flex items-center justify-between gap-3 border-b border-[#0E3F1E]/10 bg-white px-4 py-3 sm:px-6">
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#0E3F1E] text-xs font-bold text-[#CBE86B]">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#0E3F1E]/10 bg-white px-3 py-2.5 sm:px-6 sm:py-3">
+                      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0E3F1E] text-xs font-bold text-[#CBE86B]">
                           {activePeer.initials}
                         </span>
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <h3 className="font-display text-sm font-bold text-[#0E3F1E]">
+                            <h3 className="truncate font-display text-sm font-bold text-[#0E3F1E]">
                               {activePeer.roleLabel}
                             </h3>
-                            <span className="rounded bg-[#CBE86B] px-1.5 py-0.5 text-[10px] font-bold text-[#0E3F1E]">
+                            <span className="shrink-0 rounded bg-[#CBE86B] px-1.5 py-0.5 text-[10px] font-bold text-[#0E3F1E]">
                               INTERNE
                             </span>
                           </div>
-                          <p className="text-xs text-[#4B6659]">
+                          <p className="truncate text-xs text-[#4B6659]">
                             {activePeer.department} · Discussion privée 1-à-1
                           </p>
                         </div>
@@ -3888,10 +4175,28 @@ export function MailWorkspaceModal({
                 </div>
 
                 {!backendHealth?.connected && (
-                  <p className="rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-3 py-2 text-xs text-[#3D594B]">
-                    L’envoi SMTP externe direct n’est pas encore activé. Enregistrez ce message en
-                    brouillon ou utilisez « Ouvrir dans mailto ».
-                  </p>
+                  <div className="flex flex-col gap-2 rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-3 py-2.5 text-xs text-[#3D594B] sm:flex-row sm:items-center sm:justify-between">
+                    <span>
+                      {backendHealth?.reason ||
+                        'Envoi direct en attente : vérifiez VITE_MAIL_API_URL et RESEND_API_KEY sur Cloudflare. En attendant, enregistrez en brouillon ou utilisez « Ouvrir dans mailto ».'}
+                    </span>
+                    {onRefreshMail && (
+                      <button
+                        type="button"
+                        onClick={() => void onRefreshMail()}
+                        disabled={refreshingMail}
+                        className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#0E3F1E]/20 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8] disabled:opacity-60"
+                      >
+                        <RefreshCw
+                          className={`h-3.5 w-3.5 text-[#59A92C] ${
+                            refreshingMail ? 'animate-spin' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span>Revérifier</span>
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 {composeError && (
@@ -3904,13 +4209,13 @@ export function MailWorkspaceModal({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#0E3F1E]/10 bg-[#F4F7EF] px-5 py-3">
+              <div className="flex flex-col gap-2 border-t border-[#0E3F1E]/10 bg-[#F4F7EF] px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={savingDraft}
                     onClick={handleSaveDraft}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#0E3F1E]/20 bg-white px-4 py-2 text-xs font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8]"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#0E3F1E]/20 bg-white px-4 py-2 text-xs font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8] sm:flex-none"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{savingDraft ? 'Enregistrement...' : 'Enregistrer le brouillon'}</span>
@@ -3923,7 +4228,7 @@ export function MailWorkspaceModal({
                       )}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(
                         composeBody,
                       )}`}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#0E3F1E]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8]"
+                      className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#0E3F1E]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#0E3F1E] hover:bg-[#EEF4E8] sm:flex-none"
                     >
                       <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Ouvrir dans mailto</span>
@@ -3937,9 +4242,9 @@ export function MailWorkspaceModal({
                   title={
                     backendHealth?.connected
                       ? 'Envoyer par e-mail'
-                      : 'Connectez un fournisseur e-mail externe pour activer l’envoi direct'
+                      : 'Connectez le Worker Cloudflare et RESEND_API_KEY pour activer l’envoi direct'
                   }
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#59A92C] to-[#0E3F1E] px-4 py-2 text-xs font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#59A92C] to-[#0E3F1E] px-4 py-2 text-xs font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -4139,6 +4444,189 @@ export function MailWorkspaceModal({
                 <button
                   type="button"
                   onClick={() => setShowMailSetupModal(false)}
+                  className="inline-flex min-h-10 items-center rounded-xl bg-[#0E3F1E] px-5 py-2 text-xs font-semibold text-white hover:bg-[#165229]"
+                >
+                  Fermer
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showSoundModal && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0A2212]/60 p-3 backdrop-blur-sm sm:p-4">
+            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#DCE6D5] bg-white p-5 shadow-2xl sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0E3F1E] text-[#CBE86B]">
+                    <BellRing className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-[#0E3F1E]">
+                      Sonneries & Notifications
+                    </h3>
+                    <p className="text-xs text-[#4C6456]">
+                      Une sonnerie distincte pour les courriers et une pour les conversations.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSoundModal(false)}
+                  aria-label="Fermer les réglages de sonneries"
+                  className="rounded-lg p-1.5 text-[#516859] hover:bg-[#EDF3E8]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE6D5] bg-[#F6FAF2] p-3.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#0E3F1E]">Son général</p>
+                    <p className="text-xs text-[#4C6456]">
+                      {soundEnabled
+                        ? 'Les sonneries et vibrations actives sont autorisées.'
+                        : 'Toutes les sonneries sont actuellement coupées.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onToggleSound}
+                    className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      soundEnabled
+                        ? 'bg-[#0E3F1E] text-white hover:bg-[#165229]'
+                        : 'border border-[#C9D8BE] bg-white text-[#3E5848] hover:bg-[#EDF3E8]'
+                    }`}
+                  >
+                    {soundEnabled ? 'Activé' : 'Coupé'}
+                  </button>
+                </div>
+
+                <div className="rounded-xl border border-[#DCE6D5] bg-white p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0E3F1E]/10 text-[#0E3F1E]">
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#0E3F1E]">
+                          Courriers · {OFFICIAL_COMPANY_MAILBOX}
+                        </p>
+                        <p className="text-xs text-[#4C6456]">
+                          Carillon montant à 5 notes (e-mails reçus et demandes du site) + vibration
+                          longue.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onToggleContactMailSound}
+                      className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                        contactMailSoundEnabled && soundEnabled
+                          ? 'bg-[#59A92C] text-white hover:bg-[#4B9224]'
+                          : 'border border-[#C9D8BE] bg-[#F6FAF2] text-[#4C6456]'
+                      }`}
+                    >
+                      {contactMailSoundEnabled ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={onTestContactMailAlert}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#0E3F1E]/20 bg-[#EEF4E8] px-3 py-1.5 text-xs font-semibold text-[#0E3F1E] hover:bg-[#E1ECD8]"
+                    >
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      Tester la sonnerie courrier
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#DCE6D5] bg-white p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#59A92C]/15 text-[#2E6B1E]">
+                        <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#0E3F1E]">
+                          Conversations d’équipe
+                        </p>
+                        <p className="text-xs text-[#4C6456]">
+                          Double-bip vif (messages privés entre les 4 postes) + vibration courte.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onToggleConversationSound}
+                      className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                        conversationSoundEnabled && soundEnabled
+                          ? 'bg-[#59A92C] text-white hover:bg-[#4B9224]'
+                          : 'border border-[#C9D8BE] bg-[#F6FAF2] text-[#4C6456]'
+                      }`}
+                    >
+                      {conversationSoundEnabled ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={onTestConversationAlert}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#0E3F1E]/20 bg-[#EEF4E8] px-3 py-1.5 text-xs font-semibold text-[#0E3F1E] hover:bg-[#E1ECD8]"
+                    >
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      Tester la sonnerie chat
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#DCE6D5] bg-[#F6FAF2] p-3.5">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0E3F1E] text-[#CBE86B]">
+                        <Bell className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#0E3F1E]">
+                          Notifications navigateur / téléphone
+                        </p>
+                        <p className="text-xs text-[#4C6456]">
+                          {notificationPermission === 'granted' &&
+                            'Activées — les alertes s’affichent aussi en dehors de l’onglet.'}
+                          {notificationPermission === 'default' &&
+                            'Non activées — autorisez-les pour recevoir une alerte sur votre écran.'}
+                          {notificationPermission === 'denied' &&
+                            'Bloquées dans les paramètres de votre navigateur pour ce site.'}
+                          {notificationPermission === 'unsupported' &&
+                            'Non prises en charge par ce navigateur (les bannières internes restent actives).'}
+                        </p>
+                      </div>
+                    </div>
+                    {notificationPermission === 'default' && (
+                      <button
+                        type="button"
+                        onClick={() => void onRequestNotificationPermission()}
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-[#59A92C] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#4B9224]"
+                      >
+                        Activer
+                      </button>
+                    )}
+                    {notificationPermission === 'granted' && (
+                      <span className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-[#DFF1D1] px-2.5 py-1 text-[11px] font-semibold text-[#1B5125] sm:self-center">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        Activées
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowSoundModal(false)}
                   className="inline-flex min-h-10 items-center rounded-xl bg-[#0E3F1E] px-5 py-2 text-xs font-semibold text-white hover:bg-[#165229]"
                 >
                   Fermer

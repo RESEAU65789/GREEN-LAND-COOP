@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { Mail, X } from 'lucide-react';
+import { Mail, MessageSquare, X } from 'lucide-react';
 import { IntroPreloader } from './components/IntroPreloader';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { Navbar } from './components/Navbar';
@@ -18,6 +18,7 @@ import {
   type WorkspaceSection,
 } from './components/MailWorkspaceModal';
 import { getStaffBySlug, getStaffFromHostname, type StaffSlug } from './data/internalChatStaff';
+import type { InAppMailAlert } from './lib/notifications';
 
 export default function App() {
   const [selectedInquiryTopic, setSelectedInquiryTopic] = useState<string>('');
@@ -45,6 +46,22 @@ export default function App() {
     return getStaffBySlug(chatParam)?.slug ?? null;
   });
 
+  const handleSelectAlert = useCallback((alert: InAppMailAlert) => {
+    if (alert.kind === 'internal' && alert.peerSlug) {
+      const peer = getStaffBySlug(alert.peerSlug);
+      if (peer) {
+        setRequestedSection('internal_chat');
+        setRequestedPeerSlug(peer.slug);
+      }
+    } else if (alert.kind === 'inquiry') {
+      setRequestedSection('public_all');
+      setRequestedInquiryId(alert.messageId);
+    } else if (alert.kind === 'mail') {
+      setRequestedSection('personal_inbox');
+    }
+    setIsMailOpen(true);
+  }, []);
+
   const {
     authReady,
     session,
@@ -57,10 +74,18 @@ export default function App() {
     refreshWorkerMessages,
     totalUnreadCount,
     soundEnabled,
+    contactMailSoundEnabled,
+    conversationSoundEnabled,
+    notificationPermission,
     inAppAlert,
     dismissInAppAlert,
     handleToggleSound,
-  } = useMailSession({ isMailOpen });
+    handleToggleContactMailSound,
+    handleToggleConversationSound,
+    handleRequestNotificationPermission,
+    handleTestContactMailAlert,
+    handleTestConversationAlert,
+  } = useMailSession({ isMailOpen, onSelectAlert: handleSelectAlert });
 
   useEffect(() => {
     const syncUrl = () => {
@@ -126,17 +151,7 @@ export default function App() {
 
   const handleOpenAlertMessage = () => {
     if (!inAppAlert) return;
-    if (inAppAlert.kind === 'internal' && inAppAlert.peerSlug) {
-      const peer = getStaffBySlug(inAppAlert.peerSlug);
-      if (peer) {
-        setRequestedSection('internal_chat');
-        setRequestedPeerSlug(peer.slug);
-      }
-    } else if (inAppAlert.kind === 'inquiry') {
-      setRequestedSection('public_all');
-      setRequestedInquiryId(inAppAlert.messageId);
-    }
-    setIsMailOpen(true);
+    handleSelectAlert(inAppAlert);
     dismissInAppAlert();
   };
 
@@ -172,44 +187,69 @@ export default function App() {
         <Footer onOpenInternalChat={() => setIsMailOpen(true)} />
         <BackToTopButton />
 
-        {inAppAlert && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed bottom-5 left-5 z-50 flex max-w-sm items-start gap-3 rounded-2xl border border-[#0E3F1E]/20 bg-[#0E3F1E] p-3.5 text-white shadow-xl"
-          >
-            <button
-              type="button"
-              onClick={handleOpenAlertMessage}
-              className="flex min-w-0 flex-1 items-start gap-3 text-left"
+        {inAppAlert && (() => {
+          const isInternal = inAppAlert.kind === 'internal';
+          const kicker = isInternal
+            ? 'Conversation interne'
+            : inAppAlert.kind === 'inquiry'
+              ? `Courrier · ${inAppAlert.mailboxAddress}`
+              : `E-mail · ${inAppAlert.mailboxAddress}`;
+          return (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`fixed inset-x-3 top-3 z-[60] flex items-start gap-3 rounded-2xl border p-3.5 text-white shadow-2xl sm:inset-x-auto sm:top-auto sm:bottom-5 sm:left-5 sm:max-w-sm ${
+                isInternal
+                  ? 'border-[#CBE86B]/30 bg-[#165229]'
+                  : 'border-[#CBE86B]/25 bg-[#0E3F1E]'
+              }`}
             >
-              <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#59A92C] text-white">
-                <Mail className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-sm font-bold text-[#CBE86B]">
-                  {inAppAlert.senderLabel}
+              <button
+                type="button"
+                onClick={handleOpenAlertMessage}
+                className="flex min-w-0 flex-1 items-start gap-3 text-left"
+              >
+                <span
+                  className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    isInternal
+                      ? 'bg-[#CBE86B] text-[#0E3F1E]'
+                      : 'bg-[#59A92C] text-white'
+                  }`}
+                >
+                  {isInternal ? (
+                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </span>
-                <span className="mt-0.5 block truncate text-xs font-semibold text-white">
-                  {inAppAlert.subject}
-                </span>
-                {inAppAlert.preview && (
-                  <span className="mt-0.5 line-clamp-2 block text-xs text-white/85">
-                    {inAppAlert.preview}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[10px] font-semibold uppercase tracking-wide text-[#CBE86B]">
+                    {kicker}
                   </span>
-                )}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={dismissInAppAlert}
-              aria-label="Fermer l’alerte"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/75 hover:bg-white/15 hover:text-white"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        )}
+                  <span className="mt-0.5 block truncate font-display text-sm font-bold text-white">
+                    {inAppAlert.senderLabel}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs font-medium text-white/95">
+                    {inAppAlert.subject}
+                  </span>
+                  {inAppAlert.preview && (
+                    <span className="mt-0.5 line-clamp-2 block text-xs text-white/80">
+                      {inAppAlert.preview}
+                    </span>
+                  )}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={dismissInAppAlert}
+                aria-label="Fermer l’alerte"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/75 hover:bg-white/15 hover:text-white"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })()}
 
         <MailWorkspaceModal
           isOpen={isMailOpen}
@@ -233,6 +273,14 @@ export default function App() {
           }}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
+          contactMailSoundEnabled={contactMailSoundEnabled}
+          onToggleContactMailSound={handleToggleContactMailSound}
+          conversationSoundEnabled={conversationSoundEnabled}
+          onToggleConversationSound={handleToggleConversationSound}
+          notificationPermission={notificationPermission}
+          onRequestNotificationPermission={handleRequestNotificationPermission}
+          onTestContactMailAlert={handleTestContactMailAlert}
+          onTestConversationAlert={handleTestConversationAlert}
         />
       </div>
     </MotionConfig>
