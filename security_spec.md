@@ -3,7 +3,7 @@
 ## 1. Invariants de données et de confidentialité
 
 1. **Liste fermée d'identifiants internes** : Seuls les 4 identifiants suivants authentifiés par mot de passe (`request.auth.token.firebase.sign_in_provider == 'password'`) sont autorisés à lire ou écrire dans la messagerie interne :
-   - `directeur@greenhandcoopca.com`
+   - `pdg@greenhandcoopca.com`
    - `directrice@greenhandcoopca.com`
    - `assistante@greenhandcoopca.com`
    - `graphiste@greenhandcoopca.com`
@@ -29,7 +29,7 @@
 7. **Listage global sans filtre (`allow list` hijack)** : Requête `collection('conversations')` sans filtre participant par un utilisateur cherchant à lister toutes les conversations. -> `PERMISSION_DENIED`.
 8. **Empoisonnement d'ID (`Path Variable Poisoning`)** : Création de conversation avec un ID de 1 500 caractères ou hors motif `slug__slug`. -> `PERMISSION_DENIED`.
 9. **Conversation à 1 ou 3 personnes / auto-conversation** : Création de `conversations` avec `participantEmails` de taille 3 ou contenant deux fois le même e-mail. -> `PERMISSION_DENIED`.
-10. **Usurpation d'expéditeur (`Identity Spoofing`)** : `assistante@greenhandcoopca.com` envoyant un message avec `senderEmail: 'directeur@greenhandcoopca.com'`. -> `PERMISSION_DENIED`.
+10. **Usurpation d'expéditeur (`Identity Spoofing`)** : `assistante@greenhandcoopca.com` envoyant un message avec `senderEmail: 'pdg@greenhandcoopca.com'`. -> `PERMISSION_DENIED`.
 11. **Falsification d'horodatage (`Clock Manipulation`)** : Envoi d'un message avec un `createdAt` client antidaté au lieu de `serverTimestamp()`. -> `PERMISSION_DENIED`.
 12. **Épuisement / dépassement de taille (`Resource Poisoning`)** : Envoi d'un message de plus de 2 000 caractères ou modification d'un message existant. -> `PERMISSION_DENIED`.
 13. **Vol ou écriture de jeton FCM tiers (`PushDevice Hijack`)** : `graphiste@greenhandcoopca.com` tentant de lire ou d'écrire `employeeProfiles/{uidDirecteur}/pushDevices/dev1`. -> `PERMISSION_DENIED`.

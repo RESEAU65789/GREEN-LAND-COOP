@@ -86,7 +86,9 @@ import {
   formatMailDateTime,
   getStaffByEmail,
   getStaffBySlug,
+  getStaffConversationName,
   getStaffFromHostname,
+  getStaffRoleDisplay,
   isAuthorizedStaffEmail,
   isProductionGreenhandHost,
   normalizeLoginEmail,
@@ -923,7 +925,7 @@ export function useMailSession({
                 messageId: conv.conversationId,
                 peerSlug: senderStaff?.slug,
                 mailboxAddress: session.email,
-                senderLabel: `${senderStaff?.roleLabel ?? 'Équipe'} (Interne)`,
+                senderLabel: `${senderStaff ? getStaffConversationName(senderStaff) : 'Équipe'} (Interne)`,
                 subject: 'Message interne d’équipe',
                 preview: conv.lastMessageText,
               });
@@ -2489,13 +2491,13 @@ export function MailWorkspaceModal({
                   </h2>
                   {session && (
                     <span className="hidden shrink-0 rounded-md bg-[#59A92C]/30 px-2 py-0.5 text-[11px] font-semibold text-[#CBE86B] sm:inline-flex">
-                      {session.roleLabel}
+                      {getStaffRoleDisplay(session.staff)}
                     </span>
                   )}
                 </div>
                 <p className="truncate text-[11px] text-white/80 sm:hidden">
                   {session
-                    ? `${session.roleLabel} · ${session.email}`
+                    ? `${getStaffRoleDisplay(session.staff)} · ${session.email}`
                     : 'Accès sécurisé · 4 postes'}
                 </p>
                 <p className="hidden truncate text-[11px] text-white/75 sm:block">
@@ -2667,8 +2669,8 @@ export function MailWorkspaceModal({
                     </h3>
                     <p className="text-xs text-[#3D594B]">
                       {hostStaff
-                        ? `Accès dédié : ${hostStaff.roleLabel}`
-                        : 'Accès privé · Directeur, Directrice, Assistante, Graphiste'}
+                        ? `Accès dédié : ${getStaffRoleDisplay(hostStaff)}`
+                        : 'Accès privé · PDG, Directrice, Assistante, Graphiste'}
                     </p>
                   </div>
                 </div>
@@ -2761,7 +2763,7 @@ export function MailWorkspaceModal({
                   </p>
                   <p className="mt-1">
                     Boîte publique : <span className="font-semibold">{OFFICIAL_COMPANY_MAILBOX}</span>{' '}
-                    · Comptes individuels : Directeur, Directrice, Assistante et Graphiste.
+                    · Comptes individuels : PDG, Directrice, Assistante et Graphiste.
                   </p>
                 </div>
               </div>
@@ -3027,7 +3029,7 @@ export function MailWorkspaceModal({
                                 </span>
                                 <span className="min-w-0">
                                   <span className="block truncate text-xs font-semibold">
-                                    {member.roleLabel}
+                                    {getStaffConversationName(member)}
                                   </span>
                                   <span
                                     className={`block truncate text-[10px] ${
@@ -3771,7 +3773,7 @@ export function MailWorkspaceModal({
                                     disabled={savingInquiryAction}
                                     onChange={(e) => {
                                       const email = e.target.value;
-                                      const role = getStaffByEmail(email)?.roleLabel;
+                                      const role = getStaffRoleDisplay(getStaffByEmail(email));
                                       void handleUpdateInquiry(
                                         selectedInquiry,
                                         {
@@ -3791,7 +3793,7 @@ export function MailWorkspaceModal({
                                     <option value="">Non attribuée</option>
                                     {INTERNAL_STAFF.map((member) => (
                                       <option key={member.slug} value={member.email}>
-                                        {member.roleLabel} ({member.department})
+                                        {getStaffRoleDisplay(member)} ({member.department})
                                       </option>
                                     ))}
                                   </select>
@@ -4146,7 +4148,7 @@ export function MailWorkspaceModal({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <h3 className="truncate font-display text-sm font-bold text-[#0E3F1E]">
-                              {activePeer.roleLabel}
+                              {getStaffConversationName(activePeer)}
                             </h3>
                             <span className="shrink-0 rounded bg-[#CBE86B] px-1.5 py-0.5 text-[10px] font-bold text-[#0E3F1E]">
                               INTERNE
@@ -4175,7 +4177,7 @@ export function MailWorkspaceModal({
                             aria-hidden="true"
                           />
                           <p className="mt-3 font-display text-sm font-bold text-[#0E3F1E]">
-                            Canal interne privé avec {activePeer.roleLabel}
+                            Canal interne privé avec {getStaffConversationName(activePeer)}
                           </p>
                           <p className="mt-1 max-w-sm text-xs text-[#4B6659]">
                             Échangez directement au sein de l’équipe GREEN HAND COOP CA en toute
@@ -4198,7 +4200,9 @@ export function MailWorkspaceModal({
                                 }`}
                               >
                                 <div className="mb-1 flex items-center justify-between gap-3 text-[11px] opacity-75">
-                                  <span className="font-semibold">{msg.senderRole}</span>
+                                  <span className="font-semibold">
+                                    {getStaffConversationName(msg.senderEmail) || msg.senderRole}
+                                  </span>
                                   <span>{formatChatTimestamp(msg.createdAt)}</span>
                                 </div>
 
@@ -4295,7 +4299,7 @@ export function MailWorkspaceModal({
                               void handleSendInternalMessage(e as unknown as FormEvent);
                             }
                           }}
-                          placeholder={`Message interne à ${activePeer.roleLabel}...`}
+                          placeholder={`Message interne à ${getStaffConversationName(activePeer)}...`}
                           className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-[#0E3F1E]/15 bg-[#F4F7EF] px-3.5 py-2 text-sm text-[#0E3F1E] placeholder:text-[#4B6659] focus:border-[#59A92C] focus:bg-white focus:outline-none"
                         />
 

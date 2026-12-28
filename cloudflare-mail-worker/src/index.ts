@@ -23,8 +23,10 @@ export interface Env {
 type MailFolder = 'inbox' | 'sent' | 'drafts' | 'trash';
 
 interface StaffInfo {
+  slug: 'directeur' | 'directrice' | 'assistante' | 'graphiste';
   email: string;
   roleLabel: string;
+  conversationName: string;
   isAdmin: boolean;
 }
 
@@ -109,25 +111,34 @@ interface SaveDraftRequestBody {
   attachments?: OutboundAttachmentInput[];
 }
 
+// Catalogue des noms utilisés UNIQUEMENT pour les conversations internes
 const STAFF_DIRECTORY: Record<string, StaffInfo> = {
-  'directeur@greenhandcoopca.com': {
-    email: 'directeur@greenhandcoopca.com',
+  'pdg@greenhandcoopca.com': {
+    slug: 'directeur',
+    email: 'pdg@greenhandcoopca.com',
     roleLabel: 'Directeur',
+    conversationName: 'Mr Stephane',
     isAdmin: true,
   },
   'directrice@greenhandcoopca.com': {
+    slug: 'directrice',
     email: 'directrice@greenhandcoopca.com',
     roleLabel: 'Directrice',
+    conversationName: 'Mme Claude',
     isAdmin: true,
   },
   'assistante@greenhandcoopca.com': {
+    slug: 'assistante',
     email: 'assistante@greenhandcoopca.com',
     roleLabel: 'Assistante',
+    conversationName: 'Marilyn',
     isAdmin: false,
   },
   'graphiste@greenhandcoopca.com': {
+    slug: 'graphiste',
     email: 'graphiste@greenhandcoopca.com',
     roleLabel: 'Graphiste',
+    conversationName: 'Mr Mickael',
     isAdmin: false,
   },
 };
@@ -1750,7 +1761,7 @@ export default {
       }
 
       const preview = (body.preview || 'Nouveau message interne').replace(/\s+/g, ' ').trim().slice(0, 180);
-      const senderSlug = staffEmail.split('@')[0];
+      const senderSlug = staffInfo.slug;
       const targetUrl = `/?chat=${encodeURIComponent(senderSlug)}#chat-interne`;
       const convId = (body.conversationId || senderSlug).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
 
@@ -1760,14 +1771,14 @@ export default {
         channel: 'conversations',
         payload: {
           kind: 'internal',
-          title: `Conversation · ${staffInfo.roleLabel}`,
+          title: `Conversation · ${staffInfo.conversationName}`,
           body: preview,
           url: targetUrl,
           tag: `greenhand-chat-${senderSlug}`,
           messageId: convId,
           peerSlug: senderSlug,
           mailboxAddress: peerEmail,
-          senderLabel: `${staffInfo.roleLabel} (Interne)`,
+          senderLabel: `${staffInfo.conversationName} (Interne)`,
           subject: 'Message interne d’équipe',
         },
       });
@@ -1786,7 +1797,7 @@ export default {
       const payload = isInternal
         ? {
             kind: 'internal' as const,
-            title: `Test · Conversation (${staffInfo.roleLabel})`,
+            title: `Test · Conversation (${staffInfo.conversationName})`,
             body: 'Les notifications de conversation fonctionnent même hors du site.',
             url: '/#chat-interne',
             tag: `greenhand-test-chat-${Date.now()}`,

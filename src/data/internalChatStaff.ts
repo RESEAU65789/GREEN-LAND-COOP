@@ -3,10 +3,23 @@ export type StaffRoleLabel = 'Directeur' | 'Directrice' | 'Assistante' | 'Graphi
 
 export const PRIMARY_DOMAIN = 'greenhandcoopca.com';
 
+/**
+ * Catalogue des noms affichés UNIQUEMENT dans les conversations internes.
+ * Les adresses e-mail et les rôles techniques (Firestore / serveur mail) ne changent pas.
+ * Remplacez les valeurs ci-dessous par les vrais noms quand vous le souhaitez.
+ */
+export const CONVERSATION_DISPLAY_NAMES: Record<StaffSlug, string> = {
+  directeur: 'Mr Stephane',
+  directrice: 'Mme Claude',
+  assistante: 'Marilyn',
+  graphiste: 'Mr Mickael',
+};
+
 export interface StaffMember {
   slug: StaffSlug;
   email: string;
   roleLabel: StaffRoleLabel;
+  displayName: string;
   department: string;
   initials: string;
   personalDomain: string;
@@ -15,34 +28,38 @@ export interface StaffMember {
 export const INTERNAL_STAFF: StaffMember[] = [
   {
     slug: 'directeur',
-    email: 'directeur@greenhandcoopca.com',
+    email: 'pdg@greenhandcoopca.com',
     roleLabel: 'Directeur',
+    displayName: CONVERSATION_DISPLAY_NAMES.directeur,
     department: 'Direction générale',
-    initials: 'DR',
+    initials: 'MS',
     personalDomain: `directeur.${PRIMARY_DOMAIN}`,
   },
   {
     slug: 'directrice',
     email: 'directrice@greenhandcoopca.com',
     roleLabel: 'Directrice',
+    displayName: CONVERSATION_DISPLAY_NAMES.directrice,
     department: 'Direction',
-    initials: 'DC',
+    initials: 'MC',
     personalDomain: `directrice.${PRIMARY_DOMAIN}`,
   },
   {
     slug: 'assistante',
     email: 'assistante@greenhandcoopca.com',
     roleLabel: 'Assistante',
+    displayName: CONVERSATION_DISPLAY_NAMES.assistante,
     department: 'Coordination & secrétariat',
-    initials: 'AS',
+    initials: 'ML',
     personalDomain: `assistante.${PRIMARY_DOMAIN}`,
   },
   {
     slug: 'graphiste',
     email: 'graphiste@greenhandcoopca.com',
     roleLabel: 'Graphiste',
+    displayName: CONVERSATION_DISPLAY_NAMES.graphiste,
     department: 'Création & communication',
-    initials: 'GR',
+    initials: 'MM',
     personalDomain: `graphiste.${PRIMARY_DOMAIN}`,
   },
 ];
@@ -66,6 +83,21 @@ export function getStaffByEmail(email: string | null | undefined): StaffMember |
 export function getStaffBySlug(slug: string | null | undefined): StaffMember | undefined {
   const normalized = (slug ?? '').trim().toLowerCase();
   return INTERNAL_STAFF.find((member) => member.slug === normalized);
+}
+
+export function getStaffConversationName(emailOrStaff: string | StaffMember | null | undefined): string {
+  if (!emailOrStaff) return '';
+  if (typeof emailOrStaff !== 'string') {
+    return CONVERSATION_DISPLAY_NAMES[emailOrStaff.slug] || emailOrStaff.displayName;
+  }
+  const staff = getStaffByEmail(emailOrStaff);
+  if (!staff) return '';
+  return CONVERSATION_DISPLAY_NAMES[staff.slug] || staff.displayName;
+}
+
+export function getStaffRoleDisplay(staff: StaffMember | undefined | null): string {
+  if (!staff) return '';
+  return staff.slug === 'directeur' ? 'PDG' : staff.roleLabel;
 }
 
 export function getStaffFromHostname(hostname: string | null | undefined): StaffMember | undefined {

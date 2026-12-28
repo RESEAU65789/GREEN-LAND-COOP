@@ -7,7 +7,7 @@ Ce dossier contient le Worker Cloudflare (`greenhand-mail-worker`) qui gère **t
 - **Réception réelle** : **Cloudflare Email Routing** (`email()`) → enregistrement automatique dans D1 et R2.
 - **Envoi réel** : **Resend** (`POST /api/mail/send`) → sauvegarde dans `Messages envoyés`.
 - **Boîtes gérées** :
-  - `directeur@greenhandcoopca.com` (privée, administrateur d'équipe)
+  - `pdg@greenhandcoopca.com` (privée, administrateur d'équipe)
   - `directrice@greenhandcoopca.com` (privée, administrateur d'équipe)
   - `assistante@greenhandcoopca.com` (privée)
   - `graphiste@greenhandcoopca.com` (privée)
@@ -75,7 +75,7 @@ Notez l'URL affichée à la fin (ex. `https://greenhand-mail-worker.<votre-compt
 
 1. Dans **Cloudflare → E-mail → Email Routing**, activez **Email Routing** (ajoute les **MX** et **SPF** de réception).
 2. Créez les 5 règles de routage vers **Envoyer à un Worker** → `greenhand-mail-worker` :
-   - `directeur@greenhandcoopca.com`
+   - `pdg@greenhandcoopca.com`
    - `directrice@greenhandcoopca.com`
    - `assistante@greenhandcoopca.com`
    - `graphiste@greenhandcoopca.com`
@@ -91,4 +91,4 @@ Notez l'URL affichée à la fin (ex. `https://greenhand-mail-worker.<votre-compt
    - **`VITE_MAIL_API_URL`** = `https://greenhand-mail-worker.<votre-compte>.workers.dev`
    *(ou configurez une route `greenhandcoopca.com/api/mail/*` vers `greenhand-mail-worker`)*
 2. Redéployez le site.
-3. Ouvrez **Espace interne** sur le site → cliquez sur **Première installation** pour activer le premier compte (`directeur@greenhandcoopca.com` ou `directrice@greenhandcoopca.com`), puis utilisez **Accès équipe** à l'intérieur de la messagerie pour définir le mot de passe provisoire des 3 autres postes.
+3. Ouvrez **Espace interne** sur le site → cliquez sur **Première installation** pour activer le premier compte (`pdg@greenhandcoopca.com` ou `directrice@greenhandcoopca.com`), puis utilisez **Accès équipe** à l'intérieur de la messagerie pour définir le mot de passe provisoire des 3 autres postes.

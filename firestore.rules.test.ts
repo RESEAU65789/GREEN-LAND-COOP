@@ -60,8 +60,8 @@ export const DIRTY_DOZEN_SECURITY_CASES = [
     name: 'Non-2-participant or duplicate participantEmails rejected',
     payload: {
       participantEmails: [
-        'directeur@greenhandcoopca.com',
-        'directeur@greenhandcoopca.com',
+        'pdg@greenhandcoopca.com',
+        'pdg@greenhandcoopca.com',
       ],
     },
     expected: 'PERMISSION_DENIED',
@@ -70,7 +70,7 @@ export const DIRTY_DOZEN_SECURITY_CASES = [
     id: 10,
     name: 'Message sender spoofing rejected',
     actorEmail: 'assistante@greenhandcoopca.com',
-    payload: { senderEmail: 'directeur@greenhandcoopca.com' },
+    payload: { senderEmail: 'pdg@greenhandcoopca.com' },
     expected: 'PERMISSION_DENIED',
   },
   {
